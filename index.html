@@ -427,4 +427,750 @@
                 { uid: 'h9', name: 'Lunch: 2 Eggs & 1x Toast', kcal: 220, protein: 14.0, fat: 9.0, carbs: 17.0 },
                 { uid: 'h10', name: 'Musashi Protein Shake', kcal: 389, protein: 35.8, fat: 17.1, carbs: 22.2 },
                 { uid: 'h11', name: 'Medium Banana', kcal: 105, protein: 1.3, fat: 0.3, carbs: 27.0 },
-                { uid: 'h12', name: 'Cup of
+                { uid: 'h12', name: 'Cup of Tea with Milk', kcal: 30, protein: 1.5, fat: 1.0, carbs: 1.5 },
+                { uid: 'h13', name: 'Dinner: Chicken, Veggies, Kidney Beans & Brown Rice', kcal: 450, protein: 50.0, fat: 4.0, carbs: 50.0 }
+            ],
+            '2026-10-31': [
+                { uid: 'h14', name: 'Usual Breakfast', kcal: 362, protein: 11.9, fat: 19.3, carbs: 33.7 },
+                { uid: 'h15', name: 'Lunch: Canned Tuna Mix (170g)', kcal: 247, protein: 25.5, fat: 8.5, carbs: 15.3 },
+                { uid: 'h16', name: 'Musashi Protein Shake', kcal: 389, protein: 35.8, fat: 17.1, carbs: 22.2 },
+                { uid: 'h17', name: 'Snack: Oat Bar', kcal: 200, protein: 3.0, fat: 6.0, carbs: 30.0 },
+                { uid: 'h18', name: 'Dinner: Fried Chicken & Coleslaw', kcal: 650, protein: 35.0, fat: 35.0, carbs: 30.0 }
+            ]
+        };
+
+        const STORAGE_KEY = 'steve_macro_tracker_v2';
+
+        // ==========================================
+        // 2. LOCAL DATE & STORAGE MANAGEMENT
+        // ==========================================
+        function getTodayStr() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        let state = {
+            selectedDate: getTodayStr(),
+            logs: {},
+            customPresets: [],
+            searchQuery: '',
+            storageAvailable: false
+        };
+
+        function getActivePresets() {
+            return [...DEFAULT_PRESETS, ...state.customPresets];
+        }
+
+        function checkStorageAvailability() {
+            try {
+                const testKey = '__storage_test__';
+                localStorage.setItem(testKey, '1');
+                localStorage.removeItem(testKey);
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function updateStorageBadge(isAvailable) {
+            const pill = document.getElementById('storage-status-pill');
+            const dot = document.getElementById('storage-status-dot');
+            const text = document.getElementById('storage-status-text');
+
+            if (isAvailable) {
+                pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/80';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+                text.textContent = 'Saved Locally';
+            } else {
+                pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border border-amber-200 dark:border-amber-800/80';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse';
+                text.textContent = 'Session Only (Download to Save)';
+            }
+        }
+
+        // Persist ONLY logs and user-added customPresets (never DEFAULT_PRESETS)
+        function persistData() {
+            if (!state.storageAvailable) return;
+            try {
+                const payload = {
+                    logs: state.logs,
+                    customPresets: state.customPresets,
+                    updatedAt: new Date().toISOString()
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            } catch (err) {
+                console.error('Failed to write to localStorage:', err);
+                state.storageAvailable = false;
+                updateStorageBadge(false);
+                showToast('Storage full or restricted. Use Backup JSON to save.', 'error');
+            }
+        }
+
+        function extractCustomPresets(parsed) {
+            if (parsed && Array.isArray(parsed.customPresets)) {
+                return parsed.customPresets.filter(p => p && String(p.id).startsWith('custom_'));
+            }
+            if (parsed && Array.isArray(parsed.presets)) {
+                return parsed.presets.filter(p => p && String(p.id).startsWith('custom_'));
+            }
+            return [];
+        }
+
+        function loadState() {
+            state.storageAvailable = checkStorageAvailability();
+            updateStorageBadge(state.storageAvailable);
+
+            if (state.storageAvailable) {
+                try {
+                    const existingRaw = localStorage.getItem(STORAGE_KEY);
+                    if (existingRaw !== null) {
+                        const parsed = JSON.parse(existingRaw);
+                        state.logs = parsed && typeof parsed.logs === 'object' && parsed.logs !== null ? parsed.logs : {};
+                        state.customPresets = extractCustomPresets(parsed);
+                        // Rewrite cleanly so legacy 'presets' array is stripped from localStorage
+                        if (parsed && 'presets' in parsed) {
+                            persistData();
+                        }
+                        return;
+                    }
+                } catch (err) {
+                    console.error('Error parsing saved data:', err);
+                }
+            }
+
+            // Initialize ONLY when storage key does not yet exist
+            state.logs = JSON.parse(JSON.stringify(INITIAL_LOGS));
+            state.customPresets = [];
+            if (state.storageAvailable) {
+                persistData();
+            }
+        }
+
+        // ==========================================
+        // 3. CORE TRACKING ACTIONS
+        // ==========================================
+        function addMealToCurrentDay(meal) {
+            const date = state.selectedDate;
+            if (!state.logs[date]) {
+                state.logs[date] = [];
+            }
+
+            const kcal = Number(meal.kcal) || 0;
+            const protein = Number(meal.protein) || 0;
+            const fat = Number(meal.fat) || 0;
+            const carbs = Number(meal.carbs) || 0;
+
+            const newEntry = {
+                uid: 'item_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+                name: meal.name,
+                kcal,
+                protein,
+                fat,
+                carbs
+            };
+
+            state.logs[date].push(newEntry);
+            persistData();
+            renderAll();
+            showToast(`Added ${meal.name} (+${kcal} kcal)`, 'success');
+        }
+
+        function deleteLoggedItem(uid) {
+            const date = state.selectedDate;
+            if (!state.logs[date]) return;
+
+            const item = state.logs[date].find(i => i.uid === uid);
+            state.logs[date] = state.logs[date].filter(i => i.uid !== uid);
+            persistData();
+            renderAll();
+            if (item) {
+                showToast(`Removed ${item.name}`, 'info');
+            }
+        }
+
+        function clearCurrentDay() {
+            const date = state.selectedDate;
+            if (!state.logs[date] || state.logs[date].length === 0) {
+                showToast('This day is already empty.', 'info');
+                return;
+            }
+
+            openConfirmModal(
+                'Clear Day Log?',
+                `Remove all ${state.logs[date].length} logged items for ${formatReadableDate(date)}?`,
+                () => {
+                    state.logs[date] = [];
+                    persistData();
+                    renderAll();
+                    showToast('Day log cleared.', 'info');
+                }
+            );
+        }
+
+        function deleteCustomPreset(presetId, event) {
+            event.stopPropagation();
+            const preset = state.customPresets.find(p => p.id === presetId);
+            if (!preset) return;
+
+            openConfirmModal(
+                'Remove Quick-Add Button?',
+                `Delete "${preset.name}" from your custom quick-add buttons?`,
+                () => {
+                    state.customPresets = state.customPresets.filter(p => p.id !== presetId);
+                    persistData();
+                    renderPresets();
+                    showToast('Removed quick-add button.', 'info');
+                }
+            );
+        }
+
+        // ==========================================
+        // 4. DATE NAVIGATION & FORMATTING
+        // ==========================================
+        function selectDate(dateStr) {
+            if (!dateStr) return;
+            state.selectedDate = dateStr;
+            document.getElementById('date-picker').value = dateStr;
+            renderAll();
+        }
+
+        function shiftDate(days) {
+            const parts = state.selectedDate.split('-').map(Number);
+            const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+            dt.setDate(dt.getDate() + days);
+            const yyyy = dt.getFullYear();
+            const mm = String(dt.getMonth() + 1).padStart(2, '0');
+            const dd = String(dt.getDate()).padStart(2, '0');
+            selectDate(`${yyyy}-${mm}-${dd}`);
+        }
+
+        function formatReadableDate(dateStr) {
+            const parts = dateStr.split('-').map(Number);
+            const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+            return dt.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+        }
+
+        // ==========================================
+        // 5. RENDERING & UI UPDATES
+        // ==========================================
+        function calculateTotals(items) {
+            if (!Array.isArray(items)) {
+                return { kcal: 0, protein: 0, fat: 0, carbs: 0 };
+            }
+            return items.reduce((acc, item) => {
+                if (!item || typeof item !== 'object') return acc;
+                acc.kcal += Number(item.kcal) || 0;
+                acc.protein += Number(item.protein) || 0;
+                acc.fat += Number(item.fat) || 0;
+                acc.carbs += Number(item.carbs) || 0;
+                return acc;
+            }, { kcal: 0, protein: 0, fat: 0, carbs: 0 });
+        }
+
+        function renderDashboard() {
+            const items = state.logs[state.selectedDate] || [];
+            const totals = calculateTotals(items);
+
+            // Round cleanly
+            const kcal = Math.round(Number(totals.kcal) || 0);
+            const pro = Math.round((Number(totals.protein) || 0) * 10) / 10;
+            const fat = Math.round((Number(totals.fat) || 0) * 10) / 10;
+            const carbs = Math.round((Number(totals.carbs) || 0) * 10) / 10;
+
+            // Update Current Values
+            document.getElementById('cal-current').textContent = kcal.toLocaleString();
+            document.getElementById('pro-current').textContent = `${pro}g`;
+            document.getElementById('fat-current').textContent = `${fat}g`;
+            document.getElementById('carb-current').textContent = `${carbs}g`;
+
+            // Update Remaining Counters
+            const calLeft = TARGETS.calories - kcal;
+            const calRemEl = document.getElementById('cal-remaining');
+            if (calLeft >= 0) {
+                calRemEl.textContent = `${calLeft.toLocaleString()} left`;
+                calRemEl.className = 'text-xs font-semibold text-slate-500 dark:text-slate-400';
+            } else {
+                calRemEl.textContent = `${Math.abs(calLeft).toLocaleString()} over`;
+                calRemEl.className = 'text-xs font-bold text-rose-500';
+            }
+
+            // Protein Remaining (Target range 140 - 160g)
+            const proRemEl = document.getElementById('pro-remaining');
+            if (pro < TARGETS.proteinMin) {
+                const minLeft = Math.round((TARGETS.proteinMin - pro) * 10) / 10;
+                const maxLeft = Math.round((TARGETS.proteinMax - pro) * 10) / 10;
+                proRemEl.textContent = `${minLeft}–${maxLeft}g left`;
+                proRemEl.className = 'text-xs font-semibold text-slate-500 dark:text-slate-400';
+            } else if (pro <= TARGETS.proteinMax) {
+                proRemEl.textContent = 'Target hit!';
+                proRemEl.className = 'text-xs font-bold text-emerald-500';
+            } else {
+                proRemEl.textContent = `+${Math.round((pro - TARGETS.proteinMax) * 10) / 10}g above`;
+                proRemEl.className = 'text-xs font-semibold text-sky-500';
+            }
+
+            // Fat Remaining (Target range 55 - 65g)
+            const fatRemEl = document.getElementById('fat-remaining');
+            if (fat <= TARGETS.fatMax) {
+                const minLeft = Math.max(0, Math.round((TARGETS.fatMin - fat) * 10) / 10);
+                const maxLeft = Math.round((TARGETS.fatMax - fat) * 10) / 10;
+                fatRemEl.textContent = minLeft > 0 ? `${minLeft}–${maxLeft}g left` : `${maxLeft}g buffer left`;
+                fatRemEl.className = 'text-xs font-semibold text-slate-500 dark:text-slate-400';
+            } else {
+                fatRemEl.textContent = `${Math.round((fat - TARGETS.fatMax) * 10) / 10}g over`;
+                fatRemEl.className = 'text-xs font-bold text-rose-500';
+            }
+
+            // Carbs Remaining (Target range 180 - 200g)
+            const carbRemEl = document.getElementById('carb-remaining');
+            if (carbs <= TARGETS.carbsMax) {
+                const minLeft = Math.max(0, Math.round((TARGETS.carbsMin - carbs) * 10) / 10);
+                const maxLeft = Math.round((TARGETS.carbsMax - carbs) * 10) / 10;
+                carbRemEl.textContent = minLeft > 0 ? `${minLeft}–${maxLeft}g left` : `${maxLeft}g buffer left`;
+                carbRemEl.className = 'text-xs font-semibold text-slate-500 dark:text-slate-400';
+            } else {
+                carbRemEl.textContent = `${Math.round((carbs - TARGETS.carbsMax) * 10) / 10}g over`;
+                carbRemEl.className = 'text-xs font-bold text-amber-500';
+            }
+
+            // Progress Bars
+            const calPct = Math.min(100, (kcal / TARGETS.calories) * 100);
+            const proPct = Math.min(100, (pro / TARGETS.proteinMax) * 100);
+            const fatPct = Math.min(100, (fat / TARGETS.fatMax) * 100);
+            const carbPct = Math.min(100, (carbs / TARGETS.carbsMax) * 100);
+
+            const calBar = document.getElementById('cal-bar');
+            calBar.style.width = `${calPct}%`;
+            calBar.className = `h-full rounded-full transition-all duration-300 ${kcal > TARGETS.calories ? 'bg-rose-500' : 'bg-emerald-500'}`;
+
+            document.getElementById('pro-bar').style.width = `${proPct}%`;
+
+            const fatBar = document.getElementById('fat-bar');
+            fatBar.style.width = `${fatPct}%`;
+            fatBar.className = `h-full rounded-full transition-all duration-300 ${fat > TARGETS.fatMax ? 'bg-rose-500' : 'bg-amber-500'}`;
+
+            document.getElementById('carb-bar').style.width = `${carbPct}%`;
+        }
+
+        function renderPresets() {
+            const grid = document.getElementById('presets-grid');
+            const query = state.searchQuery.toLowerCase().trim();
+            const allPresets = getActivePresets();
+
+            const filtered = allPresets.filter(p =>
+                p.name.toLowerCase().includes(query) ||
+                (p.sub && p.sub.toLowerCase().includes(query)) ||
+                (p.tag && p.tag.toLowerCase().includes(query))
+            );
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full py-6 text-center text-xs text-slate-500 dark:text-slate-400">No staple meals match "${escapeHTML(state.searchQuery)}".</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(preset => {
+                const isCustom = String(preset.id).startsWith('custom_');
+                const kcal = Number(preset.kcal) || 0;
+                const protein = Number(preset.protein) || 0;
+                const fat = Number(preset.fat) || 0;
+                const carbs = Number(preset.carbs) || 0;
+                return `
+                    <button type="button" onclick='addMealById("${preset.id}")'
+                        class="group relative text-left p-3.5 rounded-xl bg-slate-50 hover:bg-emerald-50/70 dark:bg-slate-800/70 dark:hover:bg-emerald-950/30 border border-slate-200/80 hover:border-emerald-300 dark:border-slate-700/80 dark:hover:border-emerald-700 active:scale-[0.98] transition-all flex flex-col justify-between">
+                        <div class="flex items-start justify-between gap-2 w-full mb-1.5">
+                            <span class="font-bold text-sm text-slate-800 dark:text-slate-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 leading-snug">
+                                ${escapeHTML(preset.name)}
+                            </span>
+                            <span class="shrink-0 text-xs font-extrabold px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 border border-slate-200/70 dark:border-slate-700">
+                                +${kcal}
+                            </span>
+                        </div>
+                        ${preset.sub ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mb-2">${escapeHTML(preset.sub)}</p>` : ''}
+                        <div class="flex items-center justify-between w-full mt-auto pt-1 border-t border-slate-200/60 dark:border-slate-700/60 text-[11px] font-semibold">
+                            <div class="flex items-center gap-2.5">
+                                <span class="text-sky-600 dark:text-sky-400">${protein}g P</span>
+                                <span class="text-amber-600 dark:text-amber-400">${fat}g F</span>
+                                <span class="text-violet-600 dark:text-violet-400">${carbs}g C</span>
+                            </div>
+                            ${isCustom ? `
+                                <span onclick="deleteCustomPreset('${preset.id}', event)" title="Delete Preset" class="text-slate-400 hover:text-rose-500 p-1 -mr-1 rounded transition">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                </span>
+                            ` : `<span class="text-[10px] uppercase tracking-wider text-slate-400">${escapeHTML(preset.tag || '')}</span>`}
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function addMealById(presetId) {
+            const preset = getActivePresets().find(p => p.id === presetId);
+            if (preset) {
+                addMealToCurrentDay(preset);
+            }
+        }
+
+        function renderLoggedItems() {
+            const items = state.logs[state.selectedDate] || [];
+            const listEl = document.getElementById('logged-items-list');
+            const emptyEl = document.getElementById('empty-log-state');
+            const headingEl = document.getElementById('log-heading');
+            const subEl = document.getElementById('log-subheading');
+
+            headingEl.textContent = `Food Log • ${formatReadableDate(state.selectedDate)}`;
+            subEl.textContent = `${items.length} ${items.length === 1 ? 'item' : 'items'} logged`;
+
+            if (items.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            listEl.innerHTML = items.map(item => {
+                const kcal = Number(item.kcal) || 0;
+                const protein = Number(item.protein) || 0;
+                const fat = Number(item.fat) || 0;
+                const carbs = Number(item.carbs) || 0;
+                return `
+                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+                        <div class="min-w-0 flex-1">
+                            <p class="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">${escapeHTML(item.name)}</p>
+                            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-1 text-xs font-semibold">
+                                <span class="text-emerald-600 dark:text-emerald-400">${kcal} kcal</span>
+                                <span class="text-slate-300 dark:text-slate-600">&bull;</span>
+                                <span class="text-sky-600 dark:text-sky-400">${protein}g P</span>
+                                <span class="text-amber-600 dark:text-amber-400">${fat}g F</span>
+                                <span class="text-violet-600 dark:text-violet-400">${carbs}g C</span>
+                            </div>
+                        </div>
+                        <button type="button" onclick="deleteLoggedItem('${item.uid}')" aria-label="Delete item"
+                            class="p-2.5 rounded-xl text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateDateIndicators() {
+            const todayStr = getTodayStr();
+            const badge = document.getElementById('date-badge');
+            if (state.selectedDate === todayStr) {
+                badge.textContent = 'Today';
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+
+            // Highlight shortcut pills
+            document.querySelectorAll('.date-shortcut').forEach(btn => {
+                const target = btn.getAttribute('data-shortcut') === 'today' ? todayStr : btn.getAttribute('data-shortcut');
+                if (target === state.selectedDate) {
+                    btn.className = 'date-shortcut px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm transition shrink-0';
+                } else {
+                    btn.className = 'date-shortcut px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition shrink-0';
+                }
+            });
+        }
+
+        function renderAll() {
+            updateDateIndicators();
+            renderDashboard();
+            renderPresets();
+            renderLoggedItems();
+        }
+
+        // ==========================================
+        // 6. EXPORT & CLIPBOARD UTILITIES
+        // ==========================================
+        function copyDailySummary() {
+            const items = state.logs[state.selectedDate] || [];
+            const totals = calculateTotals(items);
+            const dateLabel = formatReadableDate(state.selectedDate);
+
+            let lines = [
+                `📊 FOOD LOG SUMMARY (${dateLabel})`,
+                `Total: ${Math.round(totals.kcal)} kcal | ${Math.round(totals.protein * 10) / 10}g P | ${Math.round(totals.fat * 10) / 10}g F | ${Math.round(totals.carbs * 10) / 10}g C`,
+                `Target: ~2,000 kcal | 140-160g P | 55-65g F | 180-200g C`,
+                ``
+            ];
+
+            if (items.length === 0) {
+                lines.push('No meals logged yet.');
+            } else {
+                items.forEach((item, idx) => {
+                    lines.push(`${idx + 1}. ${item.name} (${Number(item.kcal) || 0} kcal | ${Number(item.protein) || 0}g P | ${Number(item.fat) || 0}g F | ${Number(item.carbs) || 0}g C)`);
+                });
+            }
+
+            const text = lines.join('\n');
+            const helper = document.getElementById('clipboard-helper');
+            helper.value = text;
+            helper.select();
+            helper.setSelectionRange(0, 99999);
+
+            try {
+                document.execCommand('copy');
+                showToast('Daily summary copied to clipboard!', 'success');
+            } catch (err) {
+                showToast('Failed to copy summary.', 'error');
+            }
+        }
+
+        function exportCSV() {
+            const dates = Object.keys(state.logs).sort();
+            let csvRows = ['Date,Meal Name,Calories (kcal),Protein (g),Fat (g),Carbs (g)'];
+
+            dates.forEach(date => {
+                const items = state.logs[date] || [];
+                items.forEach(item => {
+                    const safeName = `"${String(item.name).replace(/"/g, '""')}"`;
+                    csvRows.push(`${date},${safeName},${Number(item.kcal) || 0},${Number(item.protein) || 0},${Number(item.fat) || 0},${Number(item.carbs) || 0}`);
+                });
+            });
+
+            if (csvRows.length === 1) {
+                showToast('No logged data available to export.', 'info');
+                return;
+            }
+
+            const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `fat-loss-macro-logs-${getTodayStr()}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('Exported all logs to CSV!', 'success');
+        }
+
+        function getBackupJSONString() {
+            return JSON.stringify({
+                version: 2,
+                exportedAt: new Date().toISOString(),
+                logs: state.logs,
+                customPresets: state.customPresets
+            }, null, 2);
+        }
+
+        function downloadJSONBackup() {
+            const jsonStr = getBackupJSONString();
+            const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `macro-tracker-backup-${getTodayStr()}.json`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('JSON backup file downloaded!', 'success');
+        }
+
+        function copyJSONBackup() {
+            const textarea = document.getElementById('json-backup-textarea');
+            textarea.value = getBackupJSONString();
+            textarea.select();
+            textarea.setSelectionRange(0, 999999);
+            try {
+                document.execCommand('copy');
+                showToast('Backup JSON copied to clipboard!', 'success');
+            } catch (err) {
+                showToast('Could not copy JSON text.', 'error');
+            }
+        }
+
+        function restoreFromJSON() {
+            const raw = document.getElementById('json-backup-textarea').value.trim();
+            if (!raw) {
+                showToast('Please paste a valid JSON backup first.', 'error');
+                return;
+            }
+
+            try {
+                const parsed = JSON.parse(raw);
+                if (!parsed || typeof parsed.logs !== 'object' || parsed.logs === null) {
+                    throw new Error('Missing logs object');
+                }
+                state.logs = parsed.logs;
+                state.customPresets = extractCustomPresets(parsed);
+                persistData();
+                renderAll();
+                const backupModal = document.getElementById('backup-modal');
+                backupModal.classList.add('hidden');
+                backupModal.classList.remove('flex');
+                showToast('Data restored successfully!', 'success');
+            } catch (err) {
+                showToast('Invalid JSON format. Restore failed.', 'error');
+            }
+        }
+
+        // ==========================================
+        // 7. MODALS, TOASTS & HELPERS
+        // ==========================================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const colors = {
+                success: 'bg-slate-900 dark:bg-emerald-600 text-white border-slate-800 dark:border-emerald-500',
+                info: 'bg-slate-800 text-white border-slate-700',
+                error: 'bg-rose-600 text-white border-rose-500'
+            };
+
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 transform transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${escapeHTML(message)}</span>`;
+
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        let confirmCallback = null;
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // ==========================================
+        // 8. EVENT LISTENERS & INITIALIZATION
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadState();
+
+            const datePicker = document.getElementById('date-picker');
+            datePicker.value = state.selectedDate;
+            datePicker.addEventListener('change', (e) => selectDate(e.target.value));
+
+            document.getElementById('prev-day-btn').addEventListener('click', () => shiftDate(-1));
+            document.getElementById('next-day-btn').addEventListener('click', () => shiftDate(1));
+            document.getElementById('clear-day-btn').addEventListener('click', clearCurrentDay);
+
+            // Search filter
+            document.getElementById('preset-search').addEventListener('input', (e) => {
+                state.searchQuery = e.target.value;
+                renderPresets();
+            });
+
+            // Custom Food Modal Controls
+            const customModal = document.getElementById('custom-modal');
+            document.getElementById('open-custom-modal').addEventListener('click', () => {
+                customModal.classList.remove('hidden');
+                customModal.classList.add('flex');
+                document.getElementById('custom-name').focus();
+            });
+
+            document.getElementById('close-custom-modal').addEventListener('click', () => {
+                customModal.classList.add('hidden');
+                customModal.classList.remove('flex');
+            });
+
+            customModal.addEventListener('click', (e) => {
+                if (e.target === customModal) {
+                    customModal.classList.add('hidden');
+                    customModal.classList.remove('flex');
+                }
+            });
+
+            document.getElementById('custom-food-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = document.getElementById('custom-name').value.trim();
+                const kcal = parseFloat(document.getElementById('custom-kcal').value) || 0;
+                const protein = parseFloat(document.getElementById('custom-protein').value) || 0;
+                const fat = parseFloat(document.getElementById('custom-fat').value) || 0;
+                const carbs = parseFloat(document.getElementById('custom-carbs').value) || 0;
+                const savePreset = document.getElementById('save-as-preset').checked;
+
+                if (!name) return;
+
+                const mealObj = { name, kcal, protein, fat, carbs };
+                addMealToCurrentDay(mealObj);
+
+                if (savePreset) {
+                    state.customPresets.unshift({
+                        id: 'custom_' + Date.now(),
+                        name,
+                        sub: 'Custom saved meal',
+                        kcal,
+                        protein,
+                        fat,
+                        carbs,
+                        tag: 'Custom'
+                    });
+                    persistData();
+                    renderPresets();
+                }
+
+                e.target.reset();
+                customModal.classList.add('hidden');
+                customModal.classList.remove('flex');
+            });
+
+            // Backup Modal Controls
+            const backupModal = document.getElementById('backup-modal');
+            document.getElementById('open-backup-modal').addEventListener('click', () => {
+                document.getElementById('json-backup-textarea').value = getBackupJSONString();
+                backupModal.classList.remove('hidden');
+                backupModal.classList.add('flex');
+            });
+
+            document.getElementById('close-backup-modal').addEventListener('click', () => {
+                backupModal.classList.add('hidden');
+                backupModal.classList.remove('flex');
+            });
+
+            backupModal.addEventListener('click', (e) => {
+                if (e.target === backupModal) {
+                    backupModal.classList.add('hidden');
+                    backupModal.classList.remove('flex');
+                }
+            });
+
+            // Confirm Modal Controls
+            document.getElementById('confirm-cancel-btn').addEventListener('click', closeConfirmModal);
+            document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+                if (typeof confirmCallback === 'function') {
+                    confirmCallback();
+                }
+                closeConfirmModal();
+            });
+
+            // Initial Render
+            renderAll();
+        });
+    </script>
+</body>
+</html>
