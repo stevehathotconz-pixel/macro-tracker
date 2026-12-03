@@ -1,918 +1,430 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Daily Fat Loss Macro Tracker</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background-color: #0f172a;
-      color: #f8fafc;
-    }
-    .card {
-      background-color: #1e293b;
-      border: 1px solid #334155;
-    }
-    .btn-preset {
-      transition: all 0.15s ease;
-    }
-    .btn-preset:active {
-      transform: scale(0.97);
-    }
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #0f172a;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #334155;
-      border-radius: 3px;
-    }
-  </style>
-</head>
-<body class="min-h-screen pb-14">
-
-  <!-- Header -->
-  <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-20">
-    <div class="max-w-5xl mx-auto px-4 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-      <div>
-        <div class="flex items-center gap-2.5">
-          <h1 class="text-xl font-bold text-white tracking-tight">Daily Fat Loss Macro Tracker</h1>
-          <span id="storageBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-            Saved Locally
-          </span>
-        </div>
-        <p class="text-xs text-slate-400 mt-0.5">Target: ~2,000 kcal • 140–160g P • 55–65g F • 180–200g C</p>
-      </div>
-
-      <!-- Date Navigation -->
-      <div class="flex items-center gap-2 bg-slate-800 p-1.5 rounded-lg border border-slate-700 self-start sm:self-auto">
-        <button id="prevDayBtn" class="px-2.5 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-medium" title="Previous Day">&larr;</button>
-        <input type="date" id="datePicker" class="bg-transparent text-white text-sm font-semibold px-2 py-0.5 focus:outline-none cursor-pointer" />
-        <button id="nextDayBtn" class="px-2.5 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-medium" title="Next Day">&rarr;</button>
-        <button id="todayBtn" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold ml-1">Today</button>
-      </div>
-    </div>
-
-    <!-- Quick History Jump Bar -->
-    <div class="max-w-5xl mx-auto px-4 pb-3 flex items-center gap-2 overflow-x-auto text-xs">
-      <span class="text-slate-400 whitespace-nowrap">Quick Jump:</span>
-      <button onclick="setDate(getLocalTodayStr())" class="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 whitespace-nowrap">Today</button>
-      <button onclick="setDate('2026-10-31')" class="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 whitespace-nowrap">Oct 31 (1,981 kcal)</button>
-      <button onclick="setDate('2026-10-30')" class="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 whitespace-nowrap">Oct 30 (2,079 kcal)</button>
-      <button onclick="setDate('2026-10-29')" class="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 whitespace-nowrap">Oct 29 (1,910 kcal)</button>
-    </div>
-  </header>
-
-  <main class="max-w-5xl mx-auto px-4 pt-6 space-y-6">
-
-    <!-- Macro Progress Cards -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <!-- Calories -->
-      <div class="card rounded-xl p-4">
-        <div class="flex justify-between items-baseline">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Calories</span>
-          <span id="calRemaining" class="text-xs font-medium text-emerald-400">2,000 left</span>
-        </div>
-        <div class="mt-2 flex items-baseline gap-1.5">
-          <span id="calTotal" class="text-2xl font-bold text-white">0</span>
-          <span class="text-xs text-slate-400">/ 2,000 kcal</span>
-        </div>
-        <div class="w-full bg-slate-800 h-2.5 rounded-full mt-3 overflow-hidden">
-          <div id="calBar" class="bg-emerald-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
-        </div>
-      </div>
-
-      <!-- Protein -->
-      <div class="card rounded-xl p-4">
-        <div class="flex justify-between items-baseline">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Protein</span>
-          <span id="proRemaining" class="text-xs font-medium text-sky-400">140–160g goal</span>
-        </div>
-        <div class="mt-2 flex items-baseline gap-1.5">
-          <span id="proTotal" class="text-2xl font-bold text-white">0.0</span>
-          <span class="text-xs text-slate-400">/ 150g</span>
-        </div>
-        <div class="w-full bg-slate-800 h-2.5 rounded-full mt-3 overflow-hidden">
-          <div id="proBar" class="bg-sky-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
-        </div>
-      </div>
-
-      <!-- Fat -->
-      <div class="card rounded-xl p-4">
-        <div class="flex justify-between items-baseline">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Fat</span>
-          <span id="fatRemaining" class="text-xs font-medium text-amber-400">55–65g cap</span>
-        </div>
-        <div class="mt-2 flex items-baseline gap-1.5">
-          <span id="fatTotal" class="text-2xl font-bold text-white">0.0</span>
-          <span class="text-xs text-slate-400">/ 60g</span>
-        </div>
-        <div class="w-full bg-slate-800 h-2.5 rounded-full mt-3 overflow-hidden">
-          <div id="fatBar" class="bg-amber-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
-        </div>
-      </div>
-
-      <!-- Carbs -->
-      <div class="card rounded-xl p-4">
-        <div class="flex justify-between items-baseline">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Carbs</span>
-          <span id="carbRemaining" class="text-xs font-medium text-purple-400">180–200g goal</span>
-        </div>
-        <div class="mt-2 flex items-baseline gap-1.5">
-          <span id="carbTotal" class="text-2xl font-bold text-white">0.0</span>
-          <span class="text-xs text-slate-400">/ 190g</span>
-        </div>
-        <div class="w-full bg-slate-800 h-2.5 rounded-full mt-3 overflow-hidden">
-          <div id="carbBar" class="bg-purple-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Main Two-Column Grid -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-      <!-- Left Column: One-Tap Staples & Custom Entry -->
-      <div class="lg:col-span-7 space-y-6">
-        <div class="card rounded-xl p-5">
-          <div class="flex items-center justify-between mb-3">
-            <div>
-              <h2 class="text-base font-bold text-white">One-Tap Staple Meals</h2>
-              <p class="text-xs text-slate-400">Tap any meal to add it to the selected date</p>
-            </div>
-            <span class="text-xs px-2 py-1 rounded bg-slate-800 text-slate-300 border border-slate-700" id="presetCountBadge">15 Staples</span>
-          </div>
-
-          <!-- Category Filter Tabs -->
-          <div class="flex gap-1.5 overflow-x-auto pb-3 mb-3 border-b border-slate-800 text-xs" id="categoryTabs">
-            <button data-cat="All" class="cat-tab px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-medium">All</button>
-            <button data-cat="Morning" class="cat-tab px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">Morning & Shakes</button>
-            <button data-cat="Lunch" class="cat-tab px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">Lunch & Toast</button>
-            <button data-cat="Dinner" class="cat-tab px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">Dinner</button>
-            <button data-cat="Snacks" class="cat-tab px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">Snacks & Custom</button>
-          </div>
-
-          <!-- Preset Buttons Grid -->
-          <div id="presetGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
-        </div>
-
-        <!-- Custom Food Entry Form -->
-        <div class="card rounded-xl p-5">
-          <h2 class="text-base font-bold text-white mb-1">Add Custom Food / One-Off Meal</h2>
-          <p class="text-xs text-slate-400 mb-4">Log an ad-hoc item or save it as a permanent custom button</p>
-
-          <form id="customFoodForm" class="space-y-3">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div class="sm:col-span-2">
-                <label class="block text-xs text-slate-400 mb-1">Food Name</label>
-                <input type="text" id="foodName" required placeholder="e.g., Flat White + Banana" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
-              </div>
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">Calories (kcal)</label>
-                <input type="number" step="any" id="foodCal" required placeholder="250" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-3 gap-3">
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">Protein (g)</label>
-                <input type="number" step="any" id="foodPro" required placeholder="20" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
-              </div>
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">Fat (g)</label>
-                <input type="number" step="any" id="foodFat" required placeholder="8" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
-              </div>
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">Carbs (g)</label>
-                <input type="number" step="any" id="foodCarb" required placeholder="25" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500" />
-              </div>
-            </div>
-
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
-              <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-                <input type="checkbox" id="saveAsPreset" class="rounded bg-slate-900 border-slate-700 text-emerald-500 focus:ring-0" />
-                Save as a permanent custom quick-add button
-              </label>
-              <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
-                + Log Food
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-
-      <!-- Right Column: Daily Food Log & Export -->
-      <div class="lg:col-span-5 space-y-6">
-        <div class="card rounded-xl p-5 flex flex-col">
-          <div class="flex items-center justify-between mb-4">
-            <div>
-              <h2 class="text-base font-bold text-white" id="logDateHeading">Food Log</h2>
-              <p class="text-xs text-slate-400" id="logItemCount">0 items logged</p>
-            </div>
-            <button id="clearDayBtn" class="text-xs text-rose-400 hover:text-rose-300 px-2.5 py-1 rounded border border-rose-500/30 hover:bg-rose-500/10 transition">
-              Clear Day
-            </button>
-          </div>
-
-          <div id="foodLogList" class="space-y-2.5 max-h-[460px] overflow-y-auto pr-1"></div>
-
-          <!-- Daily Summary & Export Actions -->
-          <div class="mt-5 pt-4 border-t border-slate-800 space-y-2.5">
-            <div class="grid grid-cols-2 gap-2">
-              <button id="copySummaryBtn" class="w-full py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
-                Copy Daily Summary
-              </button>
-              <button id="exportCsvBtn" class="w-full py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-emerald-400 transition">
-                Export All Logs (CSV)
-              </button>
-            </div>
-            <button id="backupModalBtn" class="w-full py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-sky-400 transition">
-              Backup / Restore JSON (Logs & Custom Meals)
-            </button>
-          </div>
-        </div>
-      </div>
-
-    </div>
-  </main>
-
-  <!-- Backup / Restore Modal -->
-  <div id="backupModal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-xl max-w-lg w-full p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-white">Backup or Restore Data (JSON)</h3>
-        <button id="closeBackupModal" class="text-slate-400 hover:text-white text-lg">&times;</button>
-      </div>
-      <p class="text-xs text-slate-400">
-        Your preset buttons come directly from the page code. Only your daily food logs and custom UI meals are stored locally and backed up here.
-      </p>
-      <textarea id="backupJsonArea" rows="8" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs font-mono text-slate-200 focus:outline-none focus:border-emerald-500"></textarea>
-      <div class="flex flex-wrap justify-between gap-2">
-        <button id="downloadJsonBtn" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-emerald-400 border border-slate-700">
-          Download .json File
-        </button>
-        <div class="flex gap-2">
-          <button id="copyJsonBtn" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700">
-            Copy JSON
-          </button>
-          <button id="restoreJsonBtn" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">
-            Restore From Box
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-5 right-5 bg-emerald-600 text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50">
-    Added!
-  </div>
-
-  <script>
-    const TARGETS = {
-      calories: 2000,
-      protein: 150,
-      fat: 60,
-      carbs: 190
-    };
-
-    const STORAGE_KEY = 'steve_macro_tracker_v2';
-
-    function getLocalTodayStr() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, '0');
-      const d = String(now.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
-    }
-
-    // Hardcoded staples loaded from source code (never cached in localStorage)
-    const DEFAULT_PRESETS = [
-      {
-        id: 'p_bfast_lite',
-        name: 'Usual Breakfast (Lite Milk & Yogurt)',
-        desc: '30g muesli, 10g honey, 20g PB, 125g yogurt, 25g lite milk',
-        category: 'Morning',
-        calories: 356,
-        protein: 20.5,
-        fat: 13.2,
-        carbs: 35.6
-      },
-      {
-        id: 'p_shake_lite',
-        name: 'Protein Shake (Musashi HP + Lite Milk)',
-        desc: '45g Musashi High Protein + 400ml Farmdale Light Milk',
-        category: 'Morning',
-        calories: 356,
-        protein: 44.4,
-        fat: 8.3,
-        carbs: 24.5
-      },
-      {
-        id: 'p_bfast_orig',
-        name: 'Usual Breakfast (Original)',
-        desc: '30g muesli, 10g honey, 20g PB, 100g yogurt, 25g milk',
-        category: 'Morning',
-        calories: 362,
-        protein: 11.9,
-        fat: 19.3,
-        carbs: 33.7
-      },
-      {
-        id: 'p_shake_orig',
-        name: 'Protein Shake (Original)',
-        desc: '34g Musashi + 400ml milk',
-        category: 'Morning',
-        calories: 389,
-        protein: 35.8,
-        fat: 17.1,
-        carbs: 22.2
-      },
-      {
-        id: 'p_tuna_avocado',
-        name: 'Tuna Mix (Avocado + 2 Crackers)',
-        desc: '95g tuna, 20g mayo, 50g avo, 10g red onion + 2 crackers',
-        category: 'Lunch',
-        calories: 400,
-        protein: 22.1,
-        fat: 23.0,
-        carbs: 26.8
-      },
-      {
-        id: 'p_tuna_2crackers',
-        name: 'Tuna Mix + 2 Wholegrain Crackers',
-        desc: '95g tuna, 10g mayo, 25g light sour cream, 10g onion + 2 crackers',
-        category: 'Lunch',
-        calories: 344,
-        protein: 22.0,
-        fat: 12.2,
-        carbs: 28.0
-      },
-      {
-        id: 'p_tuna_4crackers',
-        name: 'Tuna Mix + 4 Wholegrain Crackers',
-        desc: '95g tuna, 10g mayo, 25g light sour cream, 10g onion + 4 crackers',
-        category: 'Lunch',
-        calories: 432,
-        protein: 24.0,
-        fat: 14.0,
-        carbs: 44.0
-      },
-      {
-        id: 'p_egg_toast_avo',
-        name: 'Egg Toast (No Butter + 50g Avocado)',
-        desc: '2 slices wholemeal toast, 2 poached eggs, 50g avocado',
-        category: 'Lunch',
-        calories: 365,
-        protein: 20.0,
-        fat: 17.5,
-        carbs: 30.8
-      },
-      {
-        id: 'p_egg_toast_butter',
-        name: 'Egg Toast (10g Butter)',
-        desc: '2 slices wholemeal toast, 10g butter, 2 poached eggs',
-        category: 'Lunch',
-        calories: 356,
-        protein: 19.0,
-        fat: 18.0,
-        carbs: 28.0
-      },
-      {
-        id: 'p_egg_toast_plain',
-        name: 'Egg Toast (Dry / No Butter)',
-        desc: '2 slices wholemeal toast, 2 poached eggs',
-        category: 'Lunch',
-        calories: 285,
-        protein: 19.0,
-        fat: 10.0,
-        carbs: 28.0
-      },
-      {
-        id: 'p_chicken_dinner',
-        name: 'Chicken Breast, Veg & Sweet Potato',
-        desc: '200g chicken breast, 225g mixed veg, 150g sweet potato, 10g oil',
-        category: 'Dinner',
-        calories: 635,
-        protein: 65.5,
-        fat: 17.2,
-        carbs: 51.0
-      },
-      {
-        id: 'p_chicken_small',
-        name: 'Chicken Breast & Veg (Lighter Portion)',
-        desc: '140g chicken breast, 150g mixed veg, 100g sweet potato, 10g oil',
-        category: 'Dinner',
-        calories: 477,
-        protein: 47.0,
-        fat: 15.6,
-        carbs: 34.0
-      },
-      {
-        id: 'p_yogurt_bowl',
-        name: 'Greek Yogurt & Honey Bowl',
-        desc: '100g Greek yogurt, 10g honey',
-        category: 'Snacks',
-        calories: 142,
-        protein: 6.0,
-        fat: 8.2,
-        carbs: 11.4
-      },
-      {
-        id: 'p_banana_cake',
-        name: 'Banana, Oats & Egg Mug Cake',
-        desc: '100g banana, 30g rolled oats, 1 egg',
-        category: 'Snacks',
-        calories: 277,
-        protein: 10.9,
-        fat: 7.4,
-        carbs: 42.1
-      },
-      {
-        id: 'p_banana_cookies',
-        name: 'Banana & Oat Cookies (Batch)',
-        desc: '200g banana, 80g rolled oats',
-        category: 'Snacks',
-        calories: 474,
-        protein: 12.2,
-        fat: 6.2,
-        carbs: 92.6
-      }
-    ];
-
-    const SEED_LOGS = {
-      '2026-10-29': [
-        { id: 's29_1', name: 'Usual Breakfast', calories: 362, protein: 11.9, fat: 19.3, carbs: 33.7 },
-        { id: 's29_2', name: 'Protein Shake (34g Musashi + 400ml milk)', calories: 389, protein: 35.8, fat: 17.1, carbs: 22.2 },
-        { id: 's29_3', name: 'Tuna Mix + 2 Wholegrain Crackers', calories: 344, protein: 22.0, fat: 12.2, carbs: 28.0 },
-        { id: 's29_4', name: 'Egg Toast (No Butter + 50g Avocado)', calories: 365, protein: 20.0, fat: 17.5, carbs: 30.8 },
-        { id: 's29_5', name: 'Chicken Breast & Veg (140g chicken, 100g sweet potato)', calories: 477, protein: 47.0, fat: 15.6, carbs: 34.0 }
-      ],
-      '2026-10-30': [
-        { id: 's30_1', name: 'Usual Breakfast', calories: 362, protein: 11.9, fat: 19.3, carbs: 33.7 },
-        { id: 's30_2', name: 'Protein Shake (34g Musashi + 400ml milk)', calories: 389, protein: 35.8, fat: 17.1, carbs: 22.2 },
-        { id: 's30_3', name: 'Tuna Mix + 2 Wholegrain Crackers', calories: 344, protein: 22.0, fat: 12.2, carbs: 28.0 },
-        { id: 's30_4', name: 'Chicken Breast, Veg & Sweet Potato (200g chicken)', calories: 635, protein: 65.5, fat: 17.2, carbs: 51.0 },
-        { id: 's30_5', name: '2 Wholegrain Crackers + 10g Butter + 30g Cheese', calories: 282, protein: 9.5, fat: 20.0, carbs: 16.0 }
-      ],
-      '2026-10-31': [
-        { id: 's31_1', name: 'Usual Breakfast', calories: 362, protein: 11.9, fat: 19.3, carbs: 33.7 },
-        { id: 's31_2', name: 'Protein Shake (34g Musashi + 400ml milk)', calories: 389, protein: 35.8, fat: 17.1, carbs: 22.2 },
-        { id: 's31_3', name: 'Tuna Mix (Avocado + 2 Crackers)', calories: 400, protein: 22.1, fat: 23.0, carbs: 26.8 },
-        { id: 's31_4', name: 'Chicken Breast, Veg & Sweet Potato (200g chicken)', calories: 635, protein: 65.5, fat: 17.2, carbs: 51.0 },
-        { id: 's31_5', name: 'Banana, Oats & Egg Mug Cake', calories: 277, protein: 10.9, fat: 7.4, carbs: 42.1 }
-      ]
-    };
-
-    let storageAvailable = true;
-    try {
-      const testKey = '__macro_storage_test__';
-      localStorage.setItem(testKey, '1');
-      localStorage.removeItem(testKey);
-    } catch (e) {
-      storageAvailable = false;
-    }
-
-    // Load only logs and user-created customPresets from localStorage
-    function loadState() {
-      if (storageAvailable) {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && typeof parsed === 'object') {
-              let customPresets = Array.isArray(parsed.customPresets) ? parsed.customPresets : [];
-
-              // Migrate any custom meals from older storage format while stripping built-in defaults
-              if (Array.isArray(parsed.presets)) {
-                const defaultIds = new Set(DEFAULT_PRESETS.map(p => p.id));
-                const legacyCustom = parsed.presets.filter(p => !defaultIds.has(p.id) && !String(p.id).startsWith('p_'));
-                if (legacyCustom.length > 0 && customPresets.length === 0) {
-                  customPresets = legacyCustom;
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Fat Loss Macro Tracker</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'media',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
                 }
-              }
-
-              const cleanState = {
-                logs: parsed.logs && typeof parsed.logs === 'object' ? parsed.logs : JSON.parse(JSON.stringify(SEED_LOGS)),
-                customPresets: customPresets
-              };
-
-              // Persist clean structure if old 'presets' key was present
-              if ('presets' in parsed) {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanState));
-              }
-
-              return cleanState;
             }
-          }
-        } catch (err) {
-          console.error('Failed to parse saved macro state:', err);
         }
-      }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-emerald-500 selection:text-white min-h-screen pb-16">
 
-      const initialState = {
-        logs: JSON.parse(JSON.stringify(SEED_LOGS)),
-        customPresets: []
-      };
+    <!-- Toast Notification Container (Replaces alert) -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs w-full px-4 sm:px-0"></div>
 
-      if (storageAvailable) {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(initialState));
-        } catch (err) {
-          console.error('Failed to initialize localStorage:', err);
-        }
-      }
-      return initialState;
-    }
-
-    let state = loadState();
-    let currentDate = getLocalTodayStr();
-    let activeCategory = 'All';
-
-    function updateStorageBadge(savedOk) {
-      const badge = document.getElementById('storageBadge');
-      if (savedOk && storageAvailable) {
-        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/30';
-        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Saved Locally';
-      } else {
-        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/10 text-amber-300 border border-amber-500/30';
-        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Session Only (Use Backup)';
-      }
-    }
-
-    // Save strictly logs and customPresets (never DEFAULT_PRESETS)
-    function saveState() {
-      if (!storageAvailable) {
-        updateStorageBadge(false);
-        return;
-      }
-      try {
-        const payloadToSave = {
-          logs: state.logs,
-          customPresets: state.customPresets
-        };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(payloadToSave));
-        updateStorageBadge(true);
-      } catch (err) {
-        console.error('localStorage write failed:', err);
-        updateStorageBadge(false);
-      }
-    }
-
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      toast.textContent = msg;
-      toast.classList.remove('opacity-0');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => {
-        toast.classList.add('opacity-0');
-      }, 2000);
-    }
-
-    function setDate(dateStr) {
-      if (!dateStr) return;
-      currentDate = dateStr;
-      document.getElementById('datePicker').value = currentDate;
-      renderAll();
-    }
-
-    function shiftDate(days) {
-      const [y, m, d] = currentDate.split('-').map(Number);
-      const dt = new Date(y, m - 1, d);
-      dt.setDate(dt.getDate() + days);
-      const ny = dt.getFullYear();
-      const nm = String(dt.getMonth() + 1).padStart(2, '0');
-      const nd = String(dt.getDate()).padStart(2, '0');
-      setDate(`${ny}-${nm}-${nd}`);
-    }
-
-    function getAllPresets() {
-      return [...DEFAULT_PRESETS, ...state.customPresets];
-    }
-
-    function addFoodItem(item) {
-      if (!state.logs[currentDate]) {
-        state.logs[currentDate] = [];
-      }
-      state.logs[currentDate].push({
-        id: 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        name: item.name,
-        calories: Number(item.calories),
-        protein: Number(item.protein),
-        fat: Number(item.fat),
-        carbs: Number(item.carbs)
-      });
-      saveState();
-      renderAll();
-      showToast(`Added: ${item.name}`);
-    }
-
-    function removeFoodItem(itemId) {
-      if (!state.logs[currentDate]) return;
-      state.logs[currentDate] = state.logs[currentDate].filter(i => i.id !== itemId);
-      saveState();
-      renderAll();
-    }
-
-    function removeCustomPreset(presetId, event) {
-      event.stopPropagation();
-      state.customPresets = state.customPresets.filter(p => p.id !== presetId);
-      saveState();
-      renderPresets();
-      showToast('Custom meal removed');
-    }
-
-    function renderPresets() {
-      const grid = document.getElementById('presetGrid');
-      const allPresets = getAllPresets();
-      document.getElementById('presetCountBadge').textContent = `${allPresets.length} Meals (${state.customPresets.length} Custom)`;
-
-      const filtered = activeCategory === 'All'
-        ? allPresets
-        : allPresets.filter(p => p.category === activeCategory);
-
-      grid.innerHTML = filtered.map(preset => `
-        <div onclick='addFoodItem(${JSON.stringify(preset).replace(/'/g, "&#39;")})'
-          class="btn-preset cursor-pointer text-left p-3 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-emerald-500/50 flex flex-col justify-between relative group">
-          <div>
-            <div class="flex items-start justify-between gap-2">
-              <span class="text-sm font-semibold text-white leading-snug">${preset.name}</span>
-              <span class="text-xs font-bold text-emerald-400 whitespace-nowrap">${Math.round(preset.calories)} kcal</span>
+    <!-- Confirmation Modal (Replaces confirm) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+            <h3 id="confirm-title" class="text-lg font-bold text-slate-900 dark:text-white mb-2">Confirm Action</h3>
+            <p id="confirm-message" class="text-sm text-slate-600 dark:text-slate-400 mb-6">Are you sure you want to proceed?</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                    Cancel
+                </button>
+                <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 transition shadow-sm">
+                    Confirm
+                </button>
             </div>
-            ${preset.desc ? `<p class="text-[11px] text-slate-400 mt-1 line-clamp-1">${preset.desc}</p>` : ''}
-          </div>
-          <div class="mt-2.5 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] font-medium">
-            <div class="flex gap-2.5">
-              <span class="text-sky-400">P: ${preset.protein}g</span>
-              <span class="text-amber-400">F: ${preset.fat}g</span>
-              <span class="text-purple-400">C: ${preset.carbs}g</span>
-            </div>
-            ${preset.isCustom ? `<button onclick="removeCustomPreset('${preset.id}', event)" class="text-rose-400 hover:text-rose-300 text-[10px] underline">Delete</button>` : ''}
-          </div>
         </div>
-      `).join('');
-    }
+    </div>
 
-    function renderLogAndTotals() {
-      const entries = state.logs[currentDate] || [];
-      const [y, m, d] = currentDate.split('-').map(Number);
-      const displayDate = new Date(y, m - 1, d);
-      const todayStr = getLocalTodayStr();
-      const label = currentDate === todayStr
-        ? `Today (${displayDate.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })})`
-        : displayDate.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-
-      document.getElementById('logDateHeading').textContent = `Log — ${label}`;
-      document.getElementById('logItemCount').textContent = `${entries.length} ${entries.length === 1 ? 'item' : 'items'} logged`;
-
-      let totals = { calories: 0, protein: 0, fat: 0, carbs: 0 };
-      entries.forEach(item => {
-        totals.calories += item.calories;
-        totals.protein += item.protein;
-        totals.fat += item.fat;
-        totals.carbs += item.carbs;
-      });
-
-      document.getElementById('calTotal').textContent = Math.round(totals.calories).toLocaleString();
-      const calDiff = Math.round(TARGETS.calories - totals.calories);
-      const calRemEl = document.getElementById('calRemaining');
-      if (calDiff >= 0) {
-        calRemEl.textContent = `${calDiff.toLocaleString()} left`;
-        calRemEl.className = 'text-xs font-medium text-emerald-400';
-      } else {
-        calRemEl.textContent = `${Math.abs(calDiff).toLocaleString()} over`;
-        calRemEl.className = 'text-xs font-medium text-rose-400';
-      }
-      const calPct = Math.min(100, (totals.calories / TARGETS.calories) * 100);
-      const calBar = document.getElementById('calBar');
-      calBar.style.width = `${calPct}%`;
-      calBar.className = `h-full rounded-full transition-all duration-300 ${totals.calories > 2100 ? 'bg-rose-500' : 'bg-emerald-500'}`;
-
-      document.getElementById('proTotal').textContent = totals.protein.toFixed(1);
-      const proDiff = (TARGETS.protein - totals.protein).toFixed(1);
-      document.getElementById('proRemaining').textContent = proDiff > 0 ? `${proDiff}g to 150g` : `Target hit!`;
-      document.getElementById('proBar').style.width = `${Math.min(100, (totals.protein / TARGETS.protein) * 100)}%`;
-
-      document.getElementById('fatTotal').textContent = totals.fat.toFixed(1);
-      const fatDiff = (65 - totals.fat).toFixed(1);
-      const fatRemEl = document.getElementById('fatRemaining');
-      if (fatDiff >= 0) {
-        fatRemEl.textContent = `${fatDiff}g under 65g cap`;
-        fatRemEl.className = 'text-xs font-medium text-amber-400';
-      } else {
-        fatRemEl.textContent = `${Math.abs(fatDiff)}g over 65g`;
-        fatRemEl.className = 'text-xs font-medium text-rose-400';
-      }
-      const fatBar = document.getElementById('fatBar');
-      fatBar.style.width = `${Math.min(100, (totals.fat / 65) * 100)}%`;
-      fatBar.className = `h-full rounded-full transition-all duration-300 ${totals.fat > 65 ? 'bg-rose-500' : 'bg-amber-500'}`;
-
-      document.getElementById('carbTotal').textContent = totals.carbs.toFixed(1);
-      const carbDiff = (TARGETS.carbs - totals.carbs).toFixed(1);
-      document.getElementById('carbRemaining').textContent = carbDiff > 0 ? `${carbDiff}g left` : `At target`;
-      document.getElementById('carbBar').style.width = `${Math.min(100, (totals.carbs / TARGETS.carbs) * 100)}%`;
-
-      const listEl = document.getElementById('foodLogList');
-      if (entries.length === 0) {
-        listEl.innerHTML = `
-          <div class="text-center py-10 px-4 border border-dashed border-slate-800 rounded-lg">
-            <p class="text-sm text-slate-400">No meals logged for this date yet.</p>
-            <p class="text-xs text-slate-500 mt-1">Tap any staple meal on the left to start logging.</p>
-          </div>
-        `;
-        return;
-      }
-
-      listEl.innerHTML = entries.map(item => `
-        <div class="p-3 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between gap-3">
-          <div class="min-w-0">
-            <p class="text-sm font-medium text-white truncate">${item.name}</p>
-            <div class="flex flex-wrap gap-2.5 text-[11px] mt-1">
-              <span class="font-semibold text-emerald-400">${Math.round(item.calories)} kcal</span>
-              <span class="text-sky-400">P: ${item.protein.toFixed(1)}g</span>
-              <span class="text-amber-400">F: ${item.fat.toFixed(1)}g</span>
-              <span class="text-purple-400">C: ${item.carbs.toFixed(1)}g</span>
+    <!-- Custom Food Modal -->
+    <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl my-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <span class="p-1.5 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    </span>
+                    Add Custom Food / Meal
+                </h3>
+                <button id="close-custom-modal" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
             </div>
-          </div>
-          <button onclick="removeFoodItem('${item.id}')" class="p-1.5 rounded text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition" title="Remove entry">
-            &#10005;
-          </button>
+
+            <form id="custom-food-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Food or Meal Name</label>
+                    <input type="text" id="custom-name" required placeholder="e.g. 200g Steak & Salad" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-1">Calories (kcal)</label>
+                        <input type="number" id="custom-kcal" required min="0" step="1" placeholder="0" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-400 mb-1">Protein (g)</label>
+                        <input type="number" id="custom-protein" required min="0" step="0.1" placeholder="0.0" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1">Fat (g)</label>
+                        <input type="number" id="custom-fat" required min="0" step="0.1" placeholder="0.0" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-400 mb-1">Carbs (g)</label>
+                        <input type="number" id="custom-carbs" required min="0" step="0.1" placeholder="0.0" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500 transition">
+                    </div>
+                </div>
+
+                <label class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 cursor-pointer">
+                    <input type="checkbox" id="save-as-preset" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 dark:border-slate-600">
+                    <span class="text-sm font-medium text-slate-700 dark:text-slate-300">Save as a One-Tap Quick Add button</span>
+                </label>
+
+                <div class="pt-2 flex gap-3">
+                    <button type="submit" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold text-sm shadow-md shadow-emerald-600/20 transition">
+                        Add to Daily Log
+                    </button>
+                </div>
+            </form>
         </div>
-      `).join('');
-    }
+    </div>
 
-    function renderAll() {
-      renderPresets();
-      renderLogAndTotals();
-    }
+    <!-- JSON Backup & Restore Modal -->
+    <div id="backup-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl my-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <span class="p-1.5 rounded-lg bg-sky-100 dark:bg-sky-950 text-sky-600 dark:text-sky-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                    </span>
+                    Backup &amp; Restore Data (JSON)
+                </h3>
+                <button id="close-backup-modal" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
 
-    document.getElementById('datePicker').addEventListener('change', (e) => setDate(e.target.value));
-    document.getElementById('prevDayBtn').addEventListener('click', () => shiftDate(-1));
-    document.getElementById('nextDayBtn').addEventListener('click', () => shiftDate(1));
-    document.getElementById('todayBtn').addEventListener('click', () => setDate(getLocalTodayStr()));
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">
+                Export your food history and custom staple buttons as a JSON backup, or paste a previous backup below to restore. Built-in staple meals always come from the app code.
+            </p>
 
-    document.querySelectorAll('.cat-tab').forEach(btn => {
-      btn.addEventListener('click', () => {
-        activeCategory = btn.dataset.cat;
-        document.querySelectorAll('.cat-tab').forEach(b => {
-          b.className = 'cat-tab px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700';
-        });
-        btn.className = 'cat-tab px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-medium';
-        renderPresets();
-      });
-    });
+            <div class="flex flex-wrap gap-2 mb-4">
+                <button type="button" onclick="downloadJSONBackup()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Download JSON File
+                </button>
+                <button type="button" onclick="copyJSONBackup()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+                    Copy JSON Text
+                </button>
+            </div>
 
-    document.getElementById('customFoodForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const name = document.getElementById('foodName').value.trim();
-      const calories = parseFloat(document.getElementById('foodCal').value) || 0;
-      const protein = parseFloat(document.getElementById('foodPro').value) || 0;
-      const fat = parseFloat(document.getElementById('foodFat').value) || 0;
-      const carbs = parseFloat(document.getElementById('foodCarb').value) || 0;
-      const saveAsPreset = document.getElementById('saveAsPreset').checked;
+            <div class="space-y-3">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Backup JSON Payload (Paste to Restore)
+                </label>
+                <textarea id="json-backup-textarea" rows="6" placeholder='{"logs": {...}, "customPresets": [...]}' class="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-sky-500 transition"></textarea>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="restoreFromJSON()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white transition shadow-sm">
+                        Restore From JSON
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
-      if (!name) return;
+    <!-- Top Navigation & Date Switcher Header -->
+    <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-5xl mx-auto px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <!-- Brand / Blueprint Title -->
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white font-extrabold text-lg shadow-sm shrink-0">
+                        M
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+                                Fat Loss Blueprint
+                            </h1>
+                            <!-- Live Storage Status Pill -->
+                            <span id="storage-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/80">
+                                <span id="storage-status-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                <span id="storage-status-text">Saved Locally</span>
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">
+                            2,000 kcal &bull; 140–160g P &bull; 55–65g F &bull; 180–200g C
+                        </p>
+                    </div>
+                </div>
+            </div>
 
-      if (saveAsPreset) {
-        state.customPresets.push({
-          id: 'custom_' + Date.now(),
-          name,
-          desc: 'Custom saved meal',
-          category: 'Snacks',
-          calories,
-          protein,
-          fat,
-          carbs,
-          isCustom: true
-        });
-        saveState();
-      }
+            <!-- Date Switcher -->
+            <div class="flex items-center justify-between sm:justify-end gap-2">
+                <div class="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200/70 dark:border-slate-700/70 w-full sm:w-auto justify-between">
+                    <button id="prev-day-btn" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 transition" aria-label="Previous Day">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                    </button>
+                    
+                    <div class="flex items-center gap-1.5 px-2">
+                        <input type="date" id="date-picker" class="bg-transparent text-sm font-bold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer">
+                        <span id="date-badge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
+                            Today
+                        </span>
+                    </div>
 
-      addFoodItem({ name, calories, protein, fat, carbs });
-      e.target.reset();
-    });
+                    <button id="next-day-btn" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 transition" aria-label="Next Day">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
 
-    document.getElementById('clearDayBtn').addEventListener('click', () => {
-      if (!state.logs[currentDate] || state.logs[currentDate].length === 0) return;
-      if (confirm(`Clear all logged meals for ${currentDate}?`)) {
-        state.logs[currentDate] = [];
-        saveState();
-        renderAll();
-        showToast('Day cleared');
-      }
-    });
+        <!-- Quick Date Shortcuts Strip -->
+        <div class="max-w-5xl mx-auto px-4 pb-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1 shrink-0">Logs:</span>
+            <button onclick="selectDate(getTodayStr())" data-shortcut="today" class="date-shortcut px-2.5 py-1 rounded-lg text-xs font-semibold transition shrink-0">Today</button>
+            <button onclick="selectDate('2026-10-31')" data-shortcut="2026-10-31" class="date-shortcut px-2.5 py-1 rounded-lg text-xs font-semibold transition shrink-0">Oct 31</button>
+            <button onclick="selectDate('2026-10-30')" data-shortcut="2026-10-30" class="date-shortcut px-2.5 py-1 rounded-lg text-xs font-semibold transition shrink-0">Oct 30</button>
+            <button onclick="selectDate('2026-10-29')" data-shortcut="2026-10-29" class="date-shortcut px-2.5 py-1 rounded-lg text-xs font-semibold transition shrink-0">Oct 29</button>
+        </div>
+    </header>
 
-    document.getElementById('copySummaryBtn').addEventListener('click', () => {
-      const entries = state.logs[currentDate] || [];
-      let t = { calories: 0, protein: 0, fat: 0, carbs: 0 };
-      const lines = entries.map(i => {
-        t.calories += i.calories;
-        t.protein += i.protein;
-        t.fat += i.fat;
-        t.carbs += i.carbs;
-        return `- ${i.name}: ${Math.round(i.calories)} kcal | ${i.protein.toFixed(1)}g P | ${i.fat.toFixed(1)}g F | ${i.carbs.toFixed(1)}g C`;
-      });
+    <!-- Main Dashboard Content -->
+    <main class="max-w-5xl mx-auto px-4 pt-6 space-y-6">
 
-      const summary = [
-        `Macro Log (${currentDate})`,
-        ...lines,
-        `Total: ${Math.round(t.calories)} kcal | ${t.protein.toFixed(1)}g Protein | ${t.fat.toFixed(1)}g Fat | ${t.carbs.toFixed(1)}g Carbs`
-      ].join('\n');
+        <!-- Macro Dashboard Cards -->
+        <section aria-label="Daily Macro Progress" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <!-- Calories Card -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/90 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Calories
+                    </span>
+                    <span id="cal-remaining" class="text-xs font-semibold text-slate-500 dark:text-slate-400">2,000 left</span>
+                </div>
+                <div class="flex items-baseline gap-1.5 mb-3">
+                    <span id="cal-current" class="text-2xl font-extrabold text-slate-900 dark:text-white">0</span>
+                    <span class="text-xs font-medium text-slate-500 dark:text-slate-400">/ ~2,000 kcal</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div id="cal-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
 
-      navigator.clipboard.writeText(summary).then(() => {
-        showToast('Daily summary copied to clipboard!');
-      });
-    });
+            <!-- Protein Card -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/90 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-sky-500"></span> Protein
+                    </span>
+                    <span id="pro-remaining" class="text-xs font-semibold text-slate-500 dark:text-slate-400">140–160g left</span>
+                </div>
+                <div class="flex items-baseline gap-1.5 mb-3">
+                    <span id="pro-current" class="text-2xl font-extrabold text-slate-900 dark:text-white">0g</span>
+                    <span class="text-xs font-medium text-slate-500 dark:text-slate-400">/ 140–160g</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div id="pro-bar" class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
 
-    document.getElementById('exportCsvBtn').addEventListener('click', () => {
-      const rows = [['Date', 'Food Item', 'Calories (kcal)', 'Protein (g)', 'Fat (g)', 'Carbs (g)']];
-      Object.keys(state.logs).sort().forEach(date => {
-        (state.logs[date] || []).forEach(item => {
-          rows.push([
-            date,
-            `"${item.name.replace(/"/g, '""')}"`,
-            Math.round(item.calories),
-            item.protein.toFixed(1),
-            item.fat.toFixed(1),
-            item.carbs.toFixed(1)
-          ]);
-        });
-      });
+            <!-- Fat Card -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/90 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-amber-500"></span> Fat
+                    </span>
+                    <span id="fat-remaining" class="text-xs font-semibold text-slate-500 dark:text-slate-400">55–65g left</span>
+                </div>
+                <div class="flex items-baseline gap-1.5 mb-3">
+                    <span id="fat-current" class="text-2xl font-extrabold text-slate-900 dark:text-white">0g</span>
+                    <span class="text-xs font-medium text-slate-500 dark:text-slate-400">/ 55–65g</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div id="fat-bar" class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
 
-      const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(r => r.join(',')).join('\n');
-      const encodedUri = encodeURI(csvContent);
-      const link = document.createElement('a');
-      link.setAttribute('href', encodedUri);
-      link.setAttribute('download', `macro_tracker_logs_${getLocalTodayStr()}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      showToast('CSV exported!');
-    });
+            <!-- Carbs Card -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/90 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-xs font-bold uppercase tracking-wider text-violet-600 dark:text-violet-400 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-violet-500"></span> Carbs
+                    </span>
+                    <span id="carb-remaining" class="text-xs font-semibold text-slate-500 dark:text-slate-400">180–200g left</span>
+                </div>
+                <div class="flex items-baseline gap-1.5 mb-3">
+                    <span id="carb-current" class="text-2xl font-extrabold text-slate-900 dark:text-white">0g</span>
+                    <span class="text-xs font-medium text-slate-500 dark:text-slate-400">/ 180–200g</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div id="carb-bar" class="h-full bg-violet-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+        </section>
 
-    // Backup / Restore Modal Logic
-    const backupModal = document.getElementById('backupModal');
-    const backupJsonArea = document.getElementById('backupJsonArea');
+        <!-- Two-Column Main Layout: Quick-Add Meals vs Logged Items -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Left Column: One-Tap Quick Add Staples (7 cols on lg) -->
+            <section class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/90 dark:border-slate-800 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900 dark:text-white">One-Tap Staple Meals</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Tap any item to immediately add to selected day</p>
+                    </div>
+                    <button id="open-custom-modal" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white shadow-sm shadow-emerald-600/20 transition flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
+                        Custom Food
+                    </button>
+                </div>
 
-    document.getElementById('backupModalBtn').addEventListener('click', () => {
-      backupJsonArea.value = JSON.stringify({
-        logs: state.logs,
-        customPresets: state.customPresets
-      }, null, 2);
-      backupModal.classList.remove('hidden');
-      backupModal.classList.add('flex');
-    });
+                <!-- Filter / Search Staples -->
+                <div class="mb-3.5">
+                    <input type="text" id="preset-search" placeholder="Filter quick-add meals (e.g. Tuna, Chicken, Banana)..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+                </div>
 
-    document.getElementById('closeBackupModal').addEventListener('click', () => {
-      backupModal.classList.add('hidden');
-      backupModal.classList.remove('flex');
-    });
+                <!-- Grid of Quick-Add Buttons -->
+                <div id="presets-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <!-- Rendered dynamically via JS -->
+                </div>
+            </section>
 
-    document.getElementById('copyJsonBtn').addEventListener('click', () => {
-      navigator.clipboard.writeText(backupJsonArea.value).then(() => {
-        showToast('Backup JSON copied!');
-      });
-    });
+            <!-- Right Column: Selected Day's Food Log (5 cols on lg) -->
+            <section class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/90 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 id="log-heading" class="text-base font-bold text-slate-900 dark:text-white">Logged Food</h2>
+                        <p id="log-subheading" class="text-xs text-slate-500 dark:text-slate-400">0 items logged</p>
+                    </div>
+                    <button id="clear-day-btn" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-950 transition">
+                        Clear Day
+                    </button>
+                </div>
 
-    document.getElementById('downloadJsonBtn').addEventListener('click', () => {
-      const blob = new Blob([backupJsonArea.value], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `macro_tracker_backup_${getLocalTodayStr()}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Backup file downloaded!');
-    });
+                <!-- Logged Items List -->
+                <div id="logged-items-list" class="space-y-2.5 max-h-[540px] overflow-y-auto pr-1">
+                    <!-- Rendered dynamically via JS -->
+                </div>
 
-    document.getElementById('restoreJsonBtn').addEventListener('click', () => {
-      try {
-        const parsed = JSON.parse(backupJsonArea.value);
-        if (!parsed || typeof parsed !== 'object' || !parsed.logs) {
-          alert('Invalid backup JSON format. Make sure it includes "logs".');
-          return;
-        }
-        state = {
-          logs: parsed.logs,
-          customPresets: Array.isArray(parsed.customPresets) ? parsed.customPresets : []
+                <!-- Empty State -->
+                <div id="empty-log-state" class="hidden py-10 px-4 text-center border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">
+                    <div class="w-11 h-11 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 mx-auto flex items-center justify-center mb-3">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                    </div>
+                    <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">No meals logged for this day yet</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Tap any staple meal button on the left or add a custom food to start tracking.</p>
+                </div>
+            </section>
+
+        </div>
+
+        <!-- Footer Export, Backup & Quick Reference Section -->
+        <section class="bg-slate-100/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/80 dark:border-slate-800">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">Export &amp; Data Backup</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Copy today's log, download CSV, or backup/restore your full JSON history.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="copyDailySummary()" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition flex items-center gap-1.5 shadow-sm">
+                        <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                        Copy Daily Summary
+                    </button>
+                    <button type="button" onclick="exportCSV()" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition flex items-center gap-1.5 shadow-sm">
+                        <svg class="w-4 h-4 text-sky-600 dark:text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        Export CSV
+                    </button>
+                    <button type="button" id="open-backup-modal" class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white transition flex items-center gap-1.5 shadow-sm">
+                        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                        Backup / Restore JSON
+                    </button>
+                </div>
+            </div>
+
+            <div>
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5 flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    Blueprint Reminders &bull; 85kg &bull; Gym 3x/wk
+                </h4>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-slate-600 dark:text-slate-400">
+                    <div class="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200/60 dark:border-slate-800">
+                        <strong class="text-slate-800 dark:text-slate-200 block mb-0.5">1. Weigh Calorie-Dense Foods</strong>
+                        Always weigh peanut butter, muesli, honey, and oats on a digital scale in grams.
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200/60 dark:border-slate-800">
+                        <strong class="text-slate-800 dark:text-slate-200 block mb-0.5">2. Watch Cooking Oils</strong>
+                        1 tbsp of cooking oil adds ~120 kcal and 14g fat; use light spray or track oil directly.
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200/60 dark:border-slate-800">
+                        <strong class="text-slate-800 dark:text-slate-200 block mb-0.5">3. 7-Day Step Average</strong>
+                        Aim for a 10,000 daily step average across the whole week, including rest days.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Hidden textarea for safe clipboard fallback -->
+    <textarea id="clipboard-helper" class="fixed -top-96 left-0 opacity-0 pointer-events-none" readonly></textarea>
+
+    <script>
+        // ==========================================
+        // 1. CONFIGURATION & DEFAULT DATA
+        // ==========================================
+        const TARGETS = {
+            calories: 2000,
+            proteinMin: 140,
+            proteinMax: 160,
+            fatMin: 55,
+            fatMax: 65,
+            carbsMin: 180,
+            carbsMax: 200
         };
-        saveState();
-        renderAll();
-        backupModal.classList.add('hidden');
-        backupModal.classList.remove('flex');
-        showToast('Data restored successfully!');
-      } catch (err) {
-        alert('Could not parse JSON: ' + err.message);
-      }
-    });
 
-    updateStorageBadge(storageAvailable);
-    setDate(currentDate);
-  </script>
-</body>
-</html>
+        const DEFAULT_PRESETS = [
+            { id: 'p1', name: 'Usual Breakfast', sub: '30g Muesli, 10g Honey, 20g PB, 50ml Milk, 50g Yogurt', kcal: 362, protein: 11.9, fat: 19.3, carbs: 33.7, tag: 'Breakfast' },
+            { id: 'p2', name: 'Musashi Protein Shake', sub: '34g Powder + 400ml Full Cream Milk', kcal: 389, protein: 35.8, fat: 17.1, carbs: 22.2, tag: 'Snack' },
+            { id: 'p3', name: 'Tuna, Chickpea & Bean Mix 315g', sub: 'Meal prep serving', kcal: 232, protein: 20.7, fat: 4.1, carbs: 22.6, tag: 'Lunch' },
+            { id: 'p4', name: 'Canned Tuna Mix 170g', sub: 'Label macro single serve can', kcal: 247, protein: 25.5, fat: 8.5, carbs: 15.3, tag: 'Lunch' },
+            { id: 'p5', name: '3 Eggs, 2 Toast & 30g PB', sub: 'High-calorie lunch option', kcal: 608, protein: 33.3, fat: 33.4, carbs: 41.5, tag: 'Lunch' },
+            { id: 'p6', name: '2 Eggs & 1 Toast (no PB)', sub: 'Lighter egg lunch', kcal: 220, protein: 14.0, fat: 9.0, carbs: 17.0, tag: 'Lunch' },
+            { id: 'p7', name: 'Chicken Breast & Veggies', sub: '250g Chicken + mixed steamed veg', kcal: 300, protein: 55.0, fat: 3.0, carbs: 10.0, tag: 'Dinner' },
+            { id: 'p8', name: 'Chicken, Beans, Rice & Veggies', sub: 'Balanced high-carb dinner', kcal: 450, protein: 50.0, fat: 4.0, carbs: 50.0, tag: 'Dinner' },
+            { id: 'p9', name: '150g Greek Yogurt & Blueberries', sub: 'High-protein dessert / supper', kcal: 130, protein: 15.0, fat: 1.0, carbs: 15.0, tag: 'Dessert' },
+            { id: 'p10', name: 'Blender Banana Bread - 1 Slice', sub: '1/8th loaf meal prep', kcal: 145, protein: 10.0, fat: 2.5, carbs: 20.0, tag: 'Recipe' },
+            { id: 'p11', name: '3-Ingredient Banana Pancakes - Batch', sub: '1 Banana, 1 scoop Musashi, 2 eggs', kcal: 395, protein: 36.0, fat: 11.5, carbs: 35.0, tag: 'Recipe' },
+            { id: 'p12', name: 'Medium Banana', sub: 'Quick carb snack', kcal: 105, protein: 1.3, fat: 0.3, carbs: 27.0, tag: 'Snack' },
+            { id: 'p13', name: 'Cup of Tea with Milk', sub: 'Splash of full cream milk', kcal: 30, protein: 1.5, fat: 1.0, carbs: 1.5, tag: 'Drink' },
+            { id: 'p14', name: 'High Protein Breakfast', sub: '30g Muesli, 10g Honey, 20g PB, 25ml Milk, 125g Yogurt', kcal: 356, protein: 20.5, fat: 13.2, carbs: 35.6, tag: 'Breakfast' },
+            { id: 'p15', name: 'Musashi High Protein Shake', sub: '45g Powder + 400ml Lite Cream Milk', kcal: 356, protein: 44.4, fat: 8.3, carbs: 24.5, tag: 'Snack' }
+        ];
+
+        const INITIAL_LOGS = {
+            '2026-10-29': [
+                { uid: 'h1', name: 'Usual Breakfast (30g Muesli, 10g Honey, 20g PB, 50ml Milk, 50g Yogurt)', kcal: 362, protein: 11.9, fat: 19.3, carbs: 33.7 },
+                { uid: 'h2', name: 'Lunch: 2 Eggs & 1x Toast', kcal: 220, protein: 14.0, fat: 9.0, carbs: 17.0 },
+                { uid: 'h3', name: 'Musashi Protein Shake (34g Powder + 400ml Full Cream Milk)', kcal: 389, protein: 35.8, fat: 17.1, carbs: 22.2 },
+                { uid: 'h4', name: 'Medium Banana', kcal: 105, protein: 1.3, fat: 0.3, carbs: 27.0 },
+                { uid: 'h5', name: 'Cup of Tea with Milk', kcal: 30, protein: 1.5, fat: 1.0, carbs: 1.5 },
+                { uid: 'h6', name: 'Dinner: Chicken Breast & Veggies', kcal: 300, protein: 55.0, fat: 3.0, carbs: 10.0 },
+                { uid: 'h7', name: 'Dessert: 150g Greek Yogurt & Blueberries', kcal: 130, protein: 15.0, fat: 1.0, carbs: 15.0 }
+            ],
+            '2026-10-30': [
+                { uid: 'h8', name: 'Usual Breakfast', kcal: 362, protein: 11.9, fat: 19.3, carbs: 33.7 },
+                { uid: 'h9', name: 'Lunch: 2 Eggs & 1x Toast', kcal: 220, protein: 14.0, fat: 9.0, carbs: 17.0 },
+                { uid: 'h10', name: 'Musashi Protein Shake', kcal: 389, protein: 35.8, fat: 17.1, carbs: 22.2 },
+                { uid: 'h11', name: 'Medium Banana', kcal: 105, protein: 1.3, fat: 0.3, carbs: 27.0 },
+                { uid: 'h12', name: 'Cup of
