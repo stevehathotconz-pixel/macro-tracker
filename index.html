@@ -98,6 +98,61 @@
         </div>
     </div>
 
+    <!-- Edit Food / Custom Preset Modal -->
+    <div id="edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl my-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="edit-modal-title" class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <span class="p-1.5 rounded-lg bg-sky-100 dark:bg-sky-950 text-sky-600 dark:text-sky-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                    </span>
+                    Edit Food Entry
+                </h3>
+                <button id="close-edit-modal" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <form id="edit-food-form" class="space-y-4">
+                <input type="hidden" id="edit-target-type">
+                <input type="hidden" id="edit-target-id">
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Food or Meal Name</label>
+                    <input type="text" id="edit-name" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 transition">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-1">Calories (kcal)</label>
+                        <input type="number" id="edit-kcal" required min="0" step="1" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-400 mb-1">Protein (g)</label>
+                        <input type="number" id="edit-protein" required min="0" step="0.1" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1">Fat (g)</label>
+                        <input type="number" id="edit-fat" required min="0" step="0.1" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-400 mb-1">Carbs (g)</label>
+                        <input type="number" id="edit-carbs" required min="0" step="0.1" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500 transition">
+                    </div>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-3">
+                    <button type="button" id="cancel-edit-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 active:scale-[0.99] text-white font-semibold text-sm shadow-md shadow-sky-600/20 transition">
+                        Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- JSON Backup & Restore Modal -->
     <div id="backup-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl my-auto">
@@ -409,7 +464,8 @@
             { id: 'p12', name: 'Medium Banana', sub: 'Quick carb snack', kcal: 105, protein: 1.3, fat: 0.3, carbs: 27.0, tag: 'Snack' },
             { id: 'p13', name: 'Cup of Tea with Milk', sub: 'Splash of full cream milk', kcal: 30, protein: 1.5, fat: 1.0, carbs: 1.5, tag: 'Drink' },
             { id: 'p14', name: 'High Protein Breakfast', sub: '30g Muesli, 10g Honey, 20g PB, 25ml Milk, 125g Yogurt', kcal: 356, protein: 20.5, fat: 13.2, carbs: 35.6, tag: 'Breakfast' },
-            { id: 'p15', name: 'Musashi High Protein Shake', sub: '45g Powder + 400ml Lite Cream Milk', kcal: 356, protein: 44.4, fat: 8.3, carbs: 24.5, tag: 'Snack' }
+            { id: 'p15', name: 'Musashi High Protein Shake', sub: '45g Powder + 400ml Lite Cream Milk', kcal: 356, protein: 44.4, fat: 8.3, carbs: 24.5, tag: 'Snack' },
+            { id: 'p16', name: 'Granola, Yogurt & Whey Bowl', sub: '125g skim yogurt, 40g coconut & chia granola, 20g Musashi HP, 20g PB, 10g honey', kcal: 475, protein: 29.7, fat: 17.9, carbs: 43.6, tag: 'Breakfast' }
         ];
 
         const INITIAL_LOGS = {
@@ -576,6 +632,63 @@
             persistData();
             renderAll();
             showToast(`Added ${meal.name} (+${kcal} kcal)`, 'success');
+        }
+
+        function openEditLogModal(uid, event) {
+            if (event) event.stopPropagation();
+            const items = state.logs[state.selectedDate] || [];
+            const item = items.find(i => i.uid === uid);
+            if (!item) return;
+
+            document.getElementById('edit-modal-title').innerHTML = `
+                <span class="p-1.5 rounded-lg bg-sky-100 dark:bg-sky-950 text-sky-600 dark:text-sky-400">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                </span>
+                Edit Logged Food
+            `;
+            document.getElementById('edit-target-type').value = 'log';
+            document.getElementById('edit-target-id').value = uid;
+            document.getElementById('edit-name').value = item.name || '';
+            document.getElementById('edit-kcal').value = Number(item.kcal) || 0;
+            document.getElementById('edit-protein').value = Number(item.protein) || 0;
+            document.getElementById('edit-fat').value = Number(item.fat) || 0;
+            document.getElementById('edit-carbs').value = Number(item.carbs) || 0;
+
+            const modal = document.getElementById('edit-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('edit-name').focus();
+        }
+
+        function openEditCustomPresetModal(presetId, event) {
+            if (event) event.stopPropagation();
+            const preset = state.customPresets.find(p => p.id === presetId);
+            if (!preset) return;
+
+            document.getElementById('edit-modal-title').innerHTML = `
+                <span class="p-1.5 rounded-lg bg-sky-100 dark:bg-sky-950 text-sky-600 dark:text-sky-400">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                </span>
+                Edit Custom Quick-Add
+            `;
+            document.getElementById('edit-target-type').value = 'preset';
+            document.getElementById('edit-target-id').value = presetId;
+            document.getElementById('edit-name').value = preset.name || '';
+            document.getElementById('edit-kcal').value = Number(preset.kcal) || 0;
+            document.getElementById('edit-protein').value = Number(preset.protein) || 0;
+            document.getElementById('edit-fat').value = Number(preset.fat) || 0;
+            document.getElementById('edit-carbs').value = Number(preset.carbs) || 0;
+
+            const modal = document.getElementById('edit-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('edit-name').focus();
+        }
+
+        function closeEditModal() {
+            const modal = document.getElementById('edit-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
         }
 
         function deleteLoggedItem(uid) {
@@ -778,8 +891,8 @@
                 const fat = Number(preset.fat) || 0;
                 const carbs = Number(preset.carbs) || 0;
                 return `
-                    <button type="button" onclick='addMealById("${preset.id}")'
-                        class="group relative text-left p-3.5 rounded-xl bg-slate-50 hover:bg-emerald-50/70 dark:bg-slate-800/70 dark:hover:bg-emerald-950/30 border border-slate-200/80 hover:border-emerald-300 dark:border-slate-700/80 dark:hover:border-emerald-700 active:scale-[0.98] transition-all flex flex-col justify-between">
+                    <div role="button" tabindex="0" onclick='addMealById("${preset.id}")' onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();addMealById('${preset.id}');}"
+                        class="group relative cursor-pointer text-left p-3.5 rounded-xl bg-slate-50 hover:bg-emerald-50/70 dark:bg-slate-800/70 dark:hover:bg-emerald-950/30 border border-slate-200/80 hover:border-emerald-300 dark:border-slate-700/80 dark:hover:border-emerald-700 active:scale-[0.98] transition-all flex flex-col justify-between">
                         <div class="flex items-start justify-between gap-2 w-full mb-1.5">
                             <span class="font-bold text-sm text-slate-800 dark:text-slate-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 leading-snug">
                                 ${escapeHTML(preset.name)}
@@ -796,12 +909,17 @@
                                 <span class="text-violet-600 dark:text-violet-400">${carbs}g C</span>
                             </div>
                             ${isCustom ? `
-                                <span onclick="deleteCustomPreset('${preset.id}', event)" title="Delete Preset" class="text-slate-400 hover:text-rose-500 p-1 -mr-1 rounded transition">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                                </span>
+                                <div class="flex items-center gap-0.5 -mr-1">
+                                    <button type="button" onclick="openEditCustomPresetModal('${preset.id}', event)" title="Edit Custom Preset" class="text-slate-400 hover:text-sky-500 p-1 rounded transition">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                    </button>
+                                    <button type="button" onclick="deleteCustomPreset('${preset.id}', event)" title="Delete Preset" class="text-slate-400 hover:text-rose-500 p-1 rounded transition">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                    </button>
+                                </div>
                             ` : `<span class="text-[10px] uppercase tracking-wider text-slate-400">${escapeHTML(preset.tag || '')}</span>`}
                         </div>
-                    </button>
+                    </div>
                 `;
             }).join('');
         }
@@ -836,7 +954,7 @@
                 const fat = Number(item.fat) || 0;
                 const carbs = Number(item.carbs) || 0;
                 return `
-                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+                    <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
                         <div class="min-w-0 flex-1">
                             <p class="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">${escapeHTML(item.name)}</p>
                             <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-1 text-xs font-semibold">
@@ -847,10 +965,16 @@
                                 <span class="text-violet-600 dark:text-violet-400">${carbs}g C</span>
                             </div>
                         </div>
-                        <button type="button" onclick="deleteLoggedItem('${item.uid}')" aria-label="Delete item"
-                            class="p-2.5 rounded-xl text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition shrink-0">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                        </button>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="openEditLogModal('${item.uid}', event)" aria-label="Edit item" title="Edit entry"
+                                class="p-2 rounded-xl text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/50 transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                            </button>
+                            <button type="button" onclick="deleteLoggedItem('${item.uid}')" aria-label="Delete item" title="Remove entry"
+                                class="p-2 rounded-xl text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            </button>
+                        </div>
                     </div>
                 `;
             }).join('');
@@ -1137,6 +1261,65 @@
                 e.target.reset();
                 customModal.classList.add('hidden');
                 customModal.classList.remove('flex');
+            });
+
+            // Edit Food / Custom Preset Modal Controls
+            const editModal = document.getElementById('edit-modal');
+            document.getElementById('close-edit-modal').addEventListener('click', closeEditModal);
+            document.getElementById('cancel-edit-btn').addEventListener('click', closeEditModal);
+
+            editModal.addEventListener('click', (e) => {
+                if (e.target === editModal) {
+                    closeEditModal();
+                }
+            });
+
+            document.getElementById('edit-food-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const targetType = document.getElementById('edit-target-type').value;
+                const targetId = document.getElementById('edit-target-id').value;
+                const name = document.getElementById('edit-name').value.trim();
+                const kcal = parseFloat(document.getElementById('edit-kcal').value) || 0;
+                const protein = parseFloat(document.getElementById('edit-protein').value) || 0;
+                const fat = parseFloat(document.getElementById('edit-fat').value) || 0;
+                const carbs = parseFloat(document.getElementById('edit-carbs').value) || 0;
+
+                if (!name) return;
+
+                if (targetType === 'log') {
+                    const items = state.logs[state.selectedDate] || [];
+                    const idx = items.findIndex(i => i.uid === targetId);
+                    if (idx !== -1) {
+                        items[idx] = {
+                            ...items[idx],
+                            name,
+                            kcal,
+                            protein,
+                            fat,
+                            carbs
+                        };
+                        persistData();
+                        renderAll();
+                        showToast(`Updated ${name}`, 'success');
+                    }
+                } else if (targetType === 'preset') {
+                    const idx = state.customPresets.findIndex(p => p.id === targetId);
+                    if (idx !== -1) {
+                        state.customPresets[idx] = {
+                            ...state.customPresets[idx],
+                            name,
+                            kcal,
+                            protein,
+                            fat,
+                            carbs
+                        };
+                        persistData();
+                        renderPresets();
+                        showToast(`Updated quick-add ${name}`, 'success');
+                    }
+                }
+
+                closeEditModal();
             });
 
             // Backup Modal Controls
