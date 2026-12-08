@@ -199,7 +199,7 @@
 
     <!-- Top Navigation & Date Switcher Header -->
     <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-        <div class="max-w-5xl mx-auto px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="max-w-3xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
             <!-- Brand / Blueprint Title -->
             <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5">
@@ -212,12 +212,12 @@
                                 Fat Loss Blueprint
                             </h1>
                             <!-- Live Storage Status Pill -->
-                            <span id="storage-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/80">
+                            <span id="storage-status-pill" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/80">
                                 <span id="storage-status-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                 <span id="storage-status-text">Saved Locally</span>
                             </span>
                         </div>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">
+                        <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
                             2,000 kcal &bull; 140–160g P &bull; 55–65g F &bull; 180–200g C
                         </p>
                     </div>
@@ -230,7 +230,7 @@
                     <button id="prev-day-btn" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 transition" aria-label="Previous Day">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
                     </button>
-                    
+
                     <div class="flex items-center gap-1.5 px-2">
                         <input type="date" id="date-picker" class="bg-transparent text-sm font-bold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer">
                         <span id="date-badge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
@@ -246,7 +246,7 @@
         </div>
 
         <!-- Quick Date Shortcuts Strip -->
-        <div class="max-w-5xl mx-auto px-4 pb-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <div class="max-w-3xl mx-auto px-4 pb-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1 shrink-0">Logs:</span>
             <button onclick="selectDate(getTodayStr())" data-shortcut="today" class="date-shortcut px-2.5 py-1 rounded-lg text-xs font-semibold transition shrink-0">Today</button>
             <button onclick="selectDate('2026-10-31')" data-shortcut="2026-10-31" class="date-shortcut px-2.5 py-1 rounded-lg text-xs font-semibold transition shrink-0">Oct 31</button>
@@ -255,137 +255,138 @@
         </div>
     </header>
 
-    <!-- Main Dashboard Content -->
-    <main class="max-w-5xl mx-auto px-4 pt-6 space-y-6">
+    <!-- Main Mobile-First Vertical Content -->
+    <main class="max-w-3xl mx-auto px-3 sm:px-4 pt-3.5 space-y-4">
 
-        <!-- Macro Dashboard Cards -->
-        <section aria-label="Daily Macro Progress" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <!-- Calories Card -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/90 dark:border-slate-800 shadow-sm">
-                <div class="flex items-center justify-between mb-1.5">
-                    <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Calories
-                    </span>
-                    <span id="cal-remaining" class="text-xs font-semibold text-slate-500 dark:text-slate-400">2,000 left</span>
+        <!-- 1. Ultra-Compact 4-Across Circular SVG Macro Rings -->
+        <section aria-label="Daily Macro Progress" class="bg-white dark:bg-slate-900 rounded-2xl p-2.5 sm:p-4 border border-slate-200/90 dark:border-slate-800 shadow-sm">
+            <div class="grid grid-cols-4 gap-1.5 sm:gap-3 text-center">
+                <!-- Ring 1: Calories -->
+                <div class="flex flex-col items-center">
+                    <div class="relative w-16 h-16 sm:w-20 sm:h-20">
+                        <svg class="w-full h-full -rotate-90" viewBox="0 0 80 80">
+                            <circle cx="40" cy="40" r="33" fill="none" stroke-width="6.5" class="stroke-slate-100 dark:stroke-slate-800"></circle>
+                            <circle id="cal-ring" cx="40" cy="40" r="33" fill="none" stroke-width="6.5" stroke-linecap="round"
+                                stroke-dasharray="207.35" stroke-dashoffset="207.35"
+                                class="stroke-emerald-500 transition-all duration-300"></circle>
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center leading-none px-1">
+                            <span id="cal-current" class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white tracking-tight">0</span>
+                            <span class="text-[9px] sm:text-[10px] font-medium text-slate-400 mt-0.5">/ 2,000</span>
+                        </div>
+                    </div>
+                    <span class="mt-1.5 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Kcal</span>
+                    <span id="cal-remaining" class="text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 leading-tight truncate max-w-full">2,000 left</span>
                 </div>
-                <div class="flex items-baseline gap-1.5 mb-3">
-                    <span id="cal-current" class="text-2xl font-extrabold text-slate-900 dark:text-white">0</span>
-                    <span class="text-xs font-medium text-slate-500 dark:text-slate-400">/ ~2,000 kcal</span>
-                </div>
-                <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                    <div id="cal-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
-                </div>
-            </div>
 
-            <!-- Protein Card -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/90 dark:border-slate-800 shadow-sm">
-                <div class="flex items-center justify-between mb-1.5">
-                    <span class="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400 flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-sky-500"></span> Protein
-                    </span>
-                    <span id="pro-remaining" class="text-xs font-semibold text-slate-500 dark:text-slate-400">140–160g left</span>
+                <!-- Ring 2: Protein -->
+                <div class="flex flex-col items-center">
+                    <div class="relative w-16 h-16 sm:w-20 sm:h-20">
+                        <svg class="w-full h-full -rotate-90" viewBox="0 0 80 80">
+                            <circle cx="40" cy="40" r="33" fill="none" stroke-width="6.5" class="stroke-slate-100 dark:stroke-slate-800"></circle>
+                            <circle id="pro-ring" cx="40" cy="40" r="33" fill="none" stroke-width="6.5" stroke-linecap="round"
+                                stroke-dasharray="207.35" stroke-dashoffset="207.35"
+                                class="stroke-sky-500 transition-all duration-300"></circle>
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center leading-none px-1">
+                            <span id="pro-current" class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white tracking-tight">0g</span>
+                            <span class="text-[9px] sm:text-[10px] font-medium text-slate-400 mt-0.5">140–160</span>
+                        </div>
+                    </div>
+                    <span class="mt-1.5 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-sky-600 dark:text-sky-400">Protein</span>
+                    <span id="pro-remaining" class="text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 leading-tight truncate max-w-full">140–160g left</span>
                 </div>
-                <div class="flex items-baseline gap-1.5 mb-3">
-                    <span id="pro-current" class="text-2xl font-extrabold text-slate-900 dark:text-white">0g</span>
-                    <span class="text-xs font-medium text-slate-500 dark:text-slate-400">/ 140–160g</span>
-                </div>
-                <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                    <div id="pro-bar" class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width: 0%"></div>
-                </div>
-            </div>
 
-            <!-- Fat Card -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/90 dark:border-slate-800 shadow-sm">
-                <div class="flex items-center justify-between mb-1.5">
-                    <span class="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-amber-500"></span> Fat
-                    </span>
-                    <span id="fat-remaining" class="text-xs font-semibold text-slate-500 dark:text-slate-400">55–65g left</span>
+                <!-- Ring 3: Fat -->
+                <div class="flex flex-col items-center">
+                    <div class="relative w-16 h-16 sm:w-20 sm:h-20">
+                        <svg class="w-full h-full -rotate-90" viewBox="0 0 80 80">
+                            <circle cx="40" cy="40" r="33" fill="none" stroke-width="6.5" class="stroke-slate-100 dark:stroke-slate-800"></circle>
+                            <circle id="fat-ring" cx="40" cy="40" r="33" fill="none" stroke-width="6.5" stroke-linecap="round"
+                                stroke-dasharray="207.35" stroke-dashoffset="207.35"
+                                class="stroke-amber-500 transition-all duration-300"></circle>
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center leading-none px-1">
+                            <span id="fat-current" class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white tracking-tight">0g</span>
+                            <span class="text-[9px] sm:text-[10px] font-medium text-slate-400 mt-0.5">55–65g</span>
+                        </div>
+                    </div>
+                    <span class="mt-1.5 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">Fat</span>
+                    <span id="fat-remaining" class="text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 leading-tight truncate max-w-full">55–65g left</span>
                 </div>
-                <div class="flex items-baseline gap-1.5 mb-3">
-                    <span id="fat-current" class="text-2xl font-extrabold text-slate-900 dark:text-white">0g</span>
-                    <span class="text-xs font-medium text-slate-500 dark:text-slate-400">/ 55–65g</span>
-                </div>
-                <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                    <div id="fat-bar" class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width: 0%"></div>
-                </div>
-            </div>
 
-            <!-- Carbs Card -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/90 dark:border-slate-800 shadow-sm">
-                <div class="flex items-center justify-between mb-1.5">
-                    <span class="text-xs font-bold uppercase tracking-wider text-violet-600 dark:text-violet-400 flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-violet-500"></span> Carbs
-                    </span>
-                    <span id="carb-remaining" class="text-xs font-semibold text-slate-500 dark:text-slate-400">180–200g left</span>
-                </div>
-                <div class="flex items-baseline gap-1.5 mb-3">
-                    <span id="carb-current" class="text-2xl font-extrabold text-slate-900 dark:text-white">0g</span>
-                    <span class="text-xs font-medium text-slate-500 dark:text-slate-400">/ 180–200g</span>
-                </div>
-                <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                    <div id="carb-bar" class="h-full bg-violet-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                <!-- Ring 4: Carbs -->
+                <div class="flex flex-col items-center">
+                    <div class="relative w-16 h-16 sm:w-20 sm:h-20">
+                        <svg class="w-full h-full -rotate-90" viewBox="0 0 80 80">
+                            <circle cx="40" cy="40" r="33" fill="none" stroke-width="6.5" class="stroke-slate-100 dark:stroke-slate-800"></circle>
+                            <circle id="carb-ring" cx="40" cy="40" r="33" fill="none" stroke-width="6.5" stroke-linecap="round"
+                                stroke-dasharray="207.35" stroke-dashoffset="207.35"
+                                class="stroke-violet-500 transition-all duration-300"></circle>
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center leading-none px-1">
+                            <span id="carb-current" class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white tracking-tight">0g</span>
+                            <span class="text-[9px] sm:text-[10px] font-medium text-slate-400 mt-0.5">180–200</span>
+                        </div>
+                    </div>
+                    <span class="mt-1.5 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-violet-600 dark:text-violet-400">Carbs</span>
+                    <span id="carb-remaining" class="text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 leading-tight truncate max-w-full">180–200g left</span>
                 </div>
             </div>
         </section>
 
-        <!-- Two-Column Main Layout: Quick-Add Meals vs Logged Items -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            
-            <!-- Left Column: One-Tap Quick Add Staples (7 cols on lg) -->
-            <section class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/90 dark:border-slate-800 shadow-sm">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-                    <div>
-                        <h2 class="text-base font-bold text-slate-900 dark:text-white">One-Tap Staple Meals</h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Tap any item to immediately add to selected day</p>
-                    </div>
-                    <button id="open-custom-modal" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white shadow-sm shadow-emerald-600/20 transition flex items-center gap-1.5">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
-                        Custom Food
-                    </button>
+        <!-- 2. Selected Day's Food Log Directly Below the Macro Rings -->
+        <section aria-label="Logged Food" class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 sm:p-5 border border-slate-200/90 dark:border-slate-800 shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-3.5">
+                <div>
+                    <h2 id="log-heading" class="text-base font-bold text-slate-900 dark:text-white">Logged Food</h2>
+                    <p id="log-subheading" class="text-xs text-slate-500 dark:text-slate-400">0 items logged</p>
                 </div>
+                <button id="clear-day-btn" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-950 transition">
+                    Clear Day
+                </button>
+            </div>
 
-                <!-- Filter / Search Staples -->
-                <div class="mb-3.5">
-                    <input type="text" id="preset-search" placeholder="Filter quick-add meals (e.g. Tuna, Chicken, Banana)..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+            <!-- Logged Items List -->
+            <div id="logged-items-list" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+                <!-- Rendered dynamically via JS -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-log-state" class="hidden py-8 px-4 text-center border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">
+                <div class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 mx-auto flex items-center justify-center mb-2.5">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
                 </div>
+                <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">No meals logged for this day yet</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Tap any staple meal below or add a custom food to start tracking.</p>
+            </div>
+        </section>
 
-                <!-- Grid of Quick-Add Buttons -->
-                <div id="presets-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <!-- Rendered dynamically via JS -->
+        <!-- 3. One-Tap Quick Add Staples -->
+        <section aria-label="One-Tap Staple Meals" class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/90 dark:border-slate-800 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900 dark:text-white">One-Tap Staple Meals</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Tap any item to immediately add to selected day</p>
                 </div>
-            </section>
+                <button id="open-custom-modal" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white shadow-sm shadow-emerald-600/20 transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
+                    Custom Food
+                </button>
+            </div>
 
-            <!-- Right Column: Selected Day's Food Log (5 cols on lg) -->
-            <section class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/90 dark:border-slate-800 shadow-sm">
-                <div class="flex items-center justify-between mb-4">
-                    <div>
-                        <h2 id="log-heading" class="text-base font-bold text-slate-900 dark:text-white">Logged Food</h2>
-                        <p id="log-subheading" class="text-xs text-slate-500 dark:text-slate-400">0 items logged</p>
-                    </div>
-                    <button id="clear-day-btn" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-950 transition">
-                        Clear Day
-                    </button>
-                </div>
+            <!-- Filter / Search Staples -->
+            <div class="mb-3.5">
+                <input type="text" id="preset-search" placeholder="Filter quick-add meals (e.g. Tuna, Chicken, Banana)..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+            </div>
 
-                <!-- Logged Items List -->
-                <div id="logged-items-list" class="space-y-2.5 max-h-[540px] overflow-y-auto pr-1">
-                    <!-- Rendered dynamically via JS -->
-                </div>
+            <!-- Grid of Quick-Add Buttons -->
+            <div id="presets-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <!-- Rendered dynamically via JS -->
+            </div>
+        </section>
 
-                <!-- Empty State -->
-                <div id="empty-log-state" class="hidden py-10 px-4 text-center border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">
-                    <div class="w-11 h-11 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 mx-auto flex items-center justify-center mb-3">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
-                    </div>
-                    <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">No meals logged for this day yet</p>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Tap any staple meal button on the left or add a custom food to start tracking.</p>
-                </div>
-            </section>
-
-        </div>
-
-        <!-- Footer Export, Backup & Quick Reference Section -->
+        <!-- 4. Footer Export, Backup & Quick Reference Section -->
         <section class="bg-slate-100/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-4 sm:p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/80 dark:border-slate-800">
                 <div>
@@ -537,11 +538,11 @@
             const text = document.getElementById('storage-status-text');
 
             if (isAvailable) {
-                pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/80';
+                pill.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/80';
                 dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
                 text.textContent = 'Saved Locally';
             } else {
-                pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border border-amber-200 dark:border-amber-800/80';
+                pill.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border border-amber-200 dark:border-amber-800/80';
                 dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse';
                 text.textContent = 'Session Only (Download to Save)';
             }
@@ -793,7 +794,7 @@
             const fat = Math.round((Number(totals.fat) || 0) * 10) / 10;
             const carbs = Math.round((Number(totals.carbs) || 0) * 10) / 10;
 
-            // Update Current Values
+            // Update Current Values inside Rings
             document.getElementById('cal-current').textContent = kcal.toLocaleString();
             document.getElementById('pro-current').textContent = `${pro}g`;
             document.getElementById('fat-current').textContent = `${fat}g`;
@@ -804,10 +805,10 @@
             const calRemEl = document.getElementById('cal-remaining');
             if (calLeft >= 0) {
                 calRemEl.textContent = `${calLeft.toLocaleString()} left`;
-                calRemEl.className = 'text-xs font-semibold text-slate-500 dark:text-slate-400';
+                calRemEl.className = 'text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 leading-tight truncate max-w-full';
             } else {
                 calRemEl.textContent = `${Math.abs(calLeft).toLocaleString()} over`;
-                calRemEl.className = 'text-xs font-bold text-rose-500';
+                calRemEl.className = 'text-[10px] sm:text-[11px] font-bold text-rose-500 leading-tight truncate max-w-full';
             }
 
             // Protein Remaining (Target range 140 - 160g)
@@ -816,13 +817,13 @@
                 const minLeft = Math.round((TARGETS.proteinMin - pro) * 10) / 10;
                 const maxLeft = Math.round((TARGETS.proteinMax - pro) * 10) / 10;
                 proRemEl.textContent = `${minLeft}–${maxLeft}g left`;
-                proRemEl.className = 'text-xs font-semibold text-slate-500 dark:text-slate-400';
+                proRemEl.className = 'text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 leading-tight truncate max-w-full';
             } else if (pro <= TARGETS.proteinMax) {
                 proRemEl.textContent = 'Target hit!';
-                proRemEl.className = 'text-xs font-bold text-emerald-500';
+                proRemEl.className = 'text-[10px] sm:text-[11px] font-bold text-emerald-500 leading-tight truncate max-w-full';
             } else {
-                proRemEl.textContent = `+${Math.round((pro - TARGETS.proteinMax) * 10) / 10}g above`;
-                proRemEl.className = 'text-xs font-semibold text-sky-500';
+                proRemEl.textContent = `+${Math.round((pro - TARGETS.proteinMax) * 10) / 10}g over`;
+                proRemEl.className = 'text-[10px] sm:text-[11px] font-semibold text-sky-500 leading-tight truncate max-w-full';
             }
 
             // Fat Remaining (Target range 55 - 65g)
@@ -830,11 +831,11 @@
             if (fat <= TARGETS.fatMax) {
                 const minLeft = Math.max(0, Math.round((TARGETS.fatMin - fat) * 10) / 10);
                 const maxLeft = Math.round((TARGETS.fatMax - fat) * 10) / 10;
-                fatRemEl.textContent = minLeft > 0 ? `${minLeft}–${maxLeft}g left` : `${maxLeft}g buffer left`;
-                fatRemEl.className = 'text-xs font-semibold text-slate-500 dark:text-slate-400';
+                fatRemEl.textContent = minLeft > 0 ? `${minLeft}–${maxLeft}g left` : `${maxLeft}g left`;
+                fatRemEl.className = 'text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 leading-tight truncate max-w-full';
             } else {
                 fatRemEl.textContent = `${Math.round((fat - TARGETS.fatMax) * 10) / 10}g over`;
-                fatRemEl.className = 'text-xs font-bold text-rose-500';
+                fatRemEl.className = 'text-[10px] sm:text-[11px] font-bold text-rose-500 leading-tight truncate max-w-full';
             }
 
             // Carbs Remaining (Target range 180 - 200g)
@@ -842,30 +843,33 @@
             if (carbs <= TARGETS.carbsMax) {
                 const minLeft = Math.max(0, Math.round((TARGETS.carbsMin - carbs) * 10) / 10);
                 const maxLeft = Math.round((TARGETS.carbsMax - carbs) * 10) / 10;
-                carbRemEl.textContent = minLeft > 0 ? `${minLeft}–${maxLeft}g left` : `${maxLeft}g buffer left`;
-                carbRemEl.className = 'text-xs font-semibold text-slate-500 dark:text-slate-400';
+                carbRemEl.textContent = minLeft > 0 ? `${minLeft}–${maxLeft}g left` : `${maxLeft}g left`;
+                carbRemEl.className = 'text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 leading-tight truncate max-w-full';
             } else {
                 carbRemEl.textContent = `${Math.round((carbs - TARGETS.carbsMax) * 10) / 10}g over`;
-                carbRemEl.className = 'text-xs font-bold text-amber-500';
+                carbRemEl.className = 'text-[10px] sm:text-[11px] font-bold text-amber-500 leading-tight truncate max-w-full';
             }
 
-            // Progress Bars
-            const calPct = Math.min(100, (kcal / TARGETS.calories) * 100);
-            const proPct = Math.min(100, (pro / TARGETS.proteinMax) * 100);
-            const fatPct = Math.min(100, (fat / TARGETS.fatMax) * 100);
-            const carbPct = Math.min(100, (carbs / TARGETS.carbsMax) * 100);
+            // SVG Ring Circumference (2 * Math.PI * 33 = 207.345)
+            const CIRCUMFERENCE = 207.35;
+            const calPct = Math.min(1, Math.max(0, kcal / TARGETS.calories));
+            const proPct = Math.min(1, Math.max(0, pro / TARGETS.proteinMax));
+            const fatPct = Math.min(1, Math.max(0, fat / TARGETS.fatMax));
+            const carbPct = Math.min(1, Math.max(0, carbs / TARGETS.carbsMax));
 
-            const calBar = document.getElementById('cal-bar');
-            calBar.style.width = `${calPct}%`;
-            calBar.className = `h-full rounded-full transition-all duration-300 ${kcal > TARGETS.calories ? 'bg-rose-500' : 'bg-emerald-500'}`;
+            const calRing = document.getElementById('cal-ring');
+            calRing.style.strokeDashoffset = (CIRCUMFERENCE * (1 - calPct)).toFixed(2);
+            calRing.setAttribute('class', `transition-all duration-300 ${kcal > TARGETS.calories ? 'stroke-rose-500' : 'stroke-emerald-500'}`);
 
-            document.getElementById('pro-bar').style.width = `${proPct}%`;
+            const proRing = document.getElementById('pro-ring');
+            proRing.style.strokeDashoffset = (CIRCUMFERENCE * (1 - proPct)).toFixed(2);
 
-            const fatBar = document.getElementById('fat-bar');
-            fatBar.style.width = `${fatPct}%`;
-            fatBar.className = `h-full rounded-full transition-all duration-300 ${fat > TARGETS.fatMax ? 'bg-rose-500' : 'bg-amber-500'}`;
+            const fatRing = document.getElementById('fat-ring');
+            fatRing.style.strokeDashoffset = (CIRCUMFERENCE * (1 - fatPct)).toFixed(2);
+            fatRing.setAttribute('class', `transition-all duration-300 ${fat > TARGETS.fatMax ? 'stroke-rose-500' : 'stroke-amber-500'}`);
 
-            document.getElementById('carb-bar').style.width = `${carbPct}%`;
+            const carbRing = document.getElementById('carb-ring');
+            carbRing.style.strokeDashoffset = (CIRCUMFERENCE * (1 - carbPct)).toFixed(2);
         }
 
         function renderPresets() {
