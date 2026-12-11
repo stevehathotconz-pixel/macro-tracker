@@ -54,9 +54,49 @@
                     </span>
                     Add Custom Food / Meal
                 </h3>
-                <button id="close-custom-modal" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                <button type="button" id="close-custom-modal" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
+            </div>
+
+            <!-- AI Photo Estimator Box -->
+            <div class="mb-4 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-dashed border-slate-300 dark:border-slate-700 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                        AI Photo Macro Estimator
+                    </span>
+                    <span class="text-[11px] text-slate-400">Optional auto-fill</span>
+                </div>
+
+                <div>
+                    <label for="ai-photo-input" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                        Meal or Label Photo
+                    </label>
+                    <input type="file" id="ai-photo-input" accept="image/*" capture="environment" class="block w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 dark:file:bg-emerald-950 dark:file:text-emerald-300 hover:file:bg-emerald-100 dark:hover:file:bg-emerald-900 cursor-pointer">
+                </div>
+
+                <img id="ai-photo-preview" alt="Meal preview" class="hidden w-full max-h-40 object-cover rounded-xl border border-slate-200 dark:border-slate-700">
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="ai-grams-input" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                            Weight (g)
+                        </label>
+                        <input type="number" id="ai-grams-input" min="1" step="1" placeholder="e.g. 390" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+                    </div>
+                    <div>
+                        <label for="ai-notes-input" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                            Notes
+                        </label>
+                        <input type="text" id="ai-notes-input" placeholder="e.g. lite yogurt" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+                    </div>
+                </div>
+
+                <button type="button" id="ai-estimate-btn" class="w-full py-2.5 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-emerald-700 dark:hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-xs transition shadow-sm">
+                    Estimate From Photo
+                </button>
+
+                <p id="ai-status-text" class="text-xs text-slate-500 dark:text-slate-400 min-h-[1rem]"></p>
             </div>
 
             <form id="custom-food-form" class="space-y-4">
@@ -440,6 +480,8 @@
         // ==========================================
         // 1. CONFIGURATION & DEFAULT DATA
         // ==========================================
+        const PROXY_ENDPOINT = 'https://macro-tracker-proxy.vercel.app/api/estimate';
+
         const TARGETS = {
             calories: 2000,
             proteinMin: 140,
@@ -517,6 +559,9 @@
             storageAvailable: false
         };
 
+        let aiCompressedBase64 = null;
+        let aiCompressedMime = 'image/jpeg';
+
         function getActivePresets() {
             return [...DEFAULT_PRESETS, ...state.customPresets];
         }
@@ -548,7 +593,6 @@
             }
         }
 
-        // Persist ONLY logs and user-added customPresets (never DEFAULT_PRESETS)
         function persistData() {
             if (!state.storageAvailable) return;
             try {
@@ -587,7 +631,6 @@
                         const parsed = JSON.parse(existingRaw);
                         state.logs = parsed && typeof parsed.logs === 'object' && parsed.logs !== null ? parsed.logs : {};
                         state.customPresets = extractCustomPresets(parsed);
-                        // Rewrite cleanly so legacy 'presets' array is stripped from localStorage
                         if (parsed && 'presets' in parsed) {
                             persistData();
                         }
@@ -598,7 +641,6 @@
                 }
             }
 
-            // Initialize ONLY when storage key does not yet exist
             state.logs = JSON.parse(JSON.stringify(INITIAL_LOGS));
             state.customPresets = [];
             if (state.storageAvailable) {
@@ -607,7 +649,72 @@
         }
 
         // ==========================================
-        // 3. CORE TRACKING ACTIONS
+        // 3. AI PHOTO ESTIMATOR HELPERS
+        // ==========================================
+        function fileToDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function compressImageFile(file, maxDim = 1024, quality = 0.8) {
+            const dataUrl = await fileToDataUrl(file);
+            const img = new Image();
+            await new Promise((resolve, reject) => {
+                img.onload = resolve;
+                img.onerror = reject;
+                img.src = dataUrl;
+            });
+
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+                if (width >= height) {
+                    height = Math.round((height * maxDim) / width);
+                    width = maxDim;
+                } else {
+                    width = Math.round((width * maxDim) / height);
+                    height = maxDim;
+                }
+            }
+
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+
+            const outDataUrl = canvas.toDataURL('image/jpeg', quality);
+            return {
+                previewUrl: outDataUrl,
+                mimeType: 'image/jpeg',
+                base64: outDataUrl.split(',')[1]
+            };
+        }
+
+        function resetAIPhotoState() {
+            aiCompressedBase64 = null;
+            aiCompressedMime = 'image/jpeg';
+            const photoInput = document.getElementById('ai-photo-input');
+            const preview = document.getElementById('ai-photo-preview');
+            const gramsInput = document.getElementById('ai-grams-input');
+            const notesInput = document.getElementById('ai-notes-input');
+            const statusText = document.getElementById('ai-status-text');
+
+            if (photoInput) photoInput.value = '';
+            if (gramsInput) gramsInput.value = '';
+            if (notesInput) notesInput.value = '';
+            if (preview) {
+                preview.src = '';
+                preview.classList.add('hidden');
+            }
+            if (statusText) statusText.textContent = '';
+        }
+
+        // ==========================================
+        // 4. CORE TRACKING ACTIONS
         // ==========================================
         function addMealToCurrentDay(meal) {
             const date = state.selectedDate;
@@ -742,7 +849,7 @@
         }
 
         // ==========================================
-        // 4. DATE NAVIGATION & FORMATTING
+        // 5. DATE NAVIGATION & FORMATTING
         // ==========================================
         function selectDate(dateStr) {
             if (!dateStr) return;
@@ -768,7 +875,7 @@
         }
 
         // ==========================================
-        // 5. RENDERING & UI UPDATES
+        // 6. RENDERING & UI UPDATES
         // ==========================================
         function calculateTotals(items) {
             if (!Array.isArray(items)) {
@@ -788,19 +895,16 @@
             const items = state.logs[state.selectedDate] || [];
             const totals = calculateTotals(items);
 
-            // Round cleanly
             const kcal = Math.round(Number(totals.kcal) || 0);
             const pro = Math.round((Number(totals.protein) || 0) * 10) / 10;
             const fat = Math.round((Number(totals.fat) || 0) * 10) / 10;
             const carbs = Math.round((Number(totals.carbs) || 0) * 10) / 10;
 
-            // Update Current Values inside Rings
             document.getElementById('cal-current').textContent = kcal.toLocaleString();
             document.getElementById('pro-current').textContent = `${pro}g`;
             document.getElementById('fat-current').textContent = `${fat}g`;
             document.getElementById('carb-current').textContent = `${carbs}g`;
 
-            // Update Remaining Counters
             const calLeft = TARGETS.calories - kcal;
             const calRemEl = document.getElementById('cal-remaining');
             if (calLeft >= 0) {
@@ -811,7 +915,6 @@
                 calRemEl.className = 'text-[10px] sm:text-[11px] font-bold text-rose-500 leading-tight truncate max-w-full';
             }
 
-            // Protein Remaining (Target range 140 - 160g)
             const proRemEl = document.getElementById('pro-remaining');
             if (pro < TARGETS.proteinMin) {
                 const minLeft = Math.round((TARGETS.proteinMin - pro) * 10) / 10;
@@ -826,7 +929,6 @@
                 proRemEl.className = 'text-[10px] sm:text-[11px] font-semibold text-sky-500 leading-tight truncate max-w-full';
             }
 
-            // Fat Remaining (Target range 55 - 65g)
             const fatRemEl = document.getElementById('fat-remaining');
             if (fat <= TARGETS.fatMax) {
                 const minLeft = Math.max(0, Math.round((TARGETS.fatMin - fat) * 10) / 10);
@@ -838,7 +940,6 @@
                 fatRemEl.className = 'text-[10px] sm:text-[11px] font-bold text-rose-500 leading-tight truncate max-w-full';
             }
 
-            // Carbs Remaining (Target range 180 - 200g)
             const carbRemEl = document.getElementById('carb-remaining');
             if (carbs <= TARGETS.carbsMax) {
                 const minLeft = Math.max(0, Math.round((TARGETS.carbsMin - carbs) * 10) / 10);
@@ -850,7 +951,6 @@
                 carbRemEl.className = 'text-[10px] sm:text-[11px] font-bold text-amber-500 leading-tight truncate max-w-full';
             }
 
-            // SVG Ring Circumference (2 * Math.PI * 33 = 207.345)
             const CIRCUMFERENCE = 207.35;
             const calPct = Math.min(1, Math.max(0, kcal / TARGETS.calories));
             const proPct = Math.min(1, Math.max(0, pro / TARGETS.proteinMax));
@@ -994,7 +1094,6 @@
                 badge.classList.add('hidden');
             }
 
-            // Highlight shortcut pills
             document.querySelectorAll('.date-shortcut').forEach(btn => {
                 const target = btn.getAttribute('data-shortcut') === 'today' ? todayStr : btn.getAttribute('data-shortcut');
                 if (target === state.selectedDate) {
@@ -1013,7 +1112,7 @@
         }
 
         // ==========================================
-        // 6. EXPORT & CLIPBOARD UTILITIES
+        // 7. EXPORT & CLIPBOARD UTILITIES
         // ==========================================
         function copyDailySummary() {
             const items = state.logs[state.selectedDate] || [];
@@ -1140,7 +1239,7 @@
         }
 
         // ==========================================
-        // 7. MODALS, TOASTS & HELPERS
+        // 8. MODALS, TOASTS & HELPERS
         // ==========================================
         function showToast(message, type = 'success') {
             const container = document.getElementById('toast-container');
@@ -1194,7 +1293,7 @@
         }
 
         // ==========================================
-        // 8. EVENT LISTENERS & INITIALIZATION
+        // 9. EVENT LISTENERS & INITIALIZATION
         // ==========================================
         document.addEventListener('DOMContentLoaded', () => {
             loadState();
@@ -1207,7 +1306,6 @@
             document.getElementById('next-day-btn').addEventListener('click', () => shiftDate(1));
             document.getElementById('clear-day-btn').addEventListener('click', clearCurrentDay);
 
-            // Search filter
             document.getElementById('preset-search').addEventListener('input', (e) => {
                 state.searchQuery = e.target.value;
                 renderPresets();
@@ -1215,21 +1313,92 @@
 
             // Custom Food Modal Controls
             const customModal = document.getElementById('custom-modal');
+            const aiPhotoInput = document.getElementById('ai-photo-input');
+            const aiPhotoPreview = document.getElementById('ai-photo-preview');
+            const aiGramsInput = document.getElementById('ai-grams-input');
+            const aiNotesInput = document.getElementById('ai-notes-input');
+            const aiEstimateBtn = document.getElementById('ai-estimate-btn');
+            const aiStatusText = document.getElementById('ai-status-text');
+
+            function closeCustomModal() {
+                customModal.classList.add('hidden');
+                customModal.classList.remove('flex');
+            }
+
             document.getElementById('open-custom-modal').addEventListener('click', () => {
+                document.getElementById('custom-food-form').reset();
+                resetAIPhotoState();
                 customModal.classList.remove('hidden');
                 customModal.classList.add('flex');
                 document.getElementById('custom-name').focus();
             });
 
-            document.getElementById('close-custom-modal').addEventListener('click', () => {
-                customModal.classList.add('hidden');
-                customModal.classList.remove('flex');
-            });
+            document.getElementById('close-custom-modal').addEventListener('click', closeCustomModal);
 
             customModal.addEventListener('click', (e) => {
                 if (e.target === customModal) {
-                    customModal.classList.add('hidden');
-                    customModal.classList.remove('flex');
+                    closeCustomModal();
+                }
+            });
+
+            aiPhotoInput.addEventListener('change', async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+
+                aiStatusText.textContent = 'Compressing photo...';
+                try {
+                    const compressed = await compressImageFile(file);
+                    aiCompressedBase64 = compressed.base64;
+                    aiCompressedMime = compressed.mimeType;
+                    aiPhotoPreview.src = compressed.previewUrl;
+                    aiPhotoPreview.classList.remove('hidden');
+                    aiStatusText.textContent = 'Photo ready — tap Estimate From Photo.';
+                } catch (err) {
+                    aiCompressedBase64 = null;
+                    aiStatusText.textContent = `Could not load image: ${err.message}`;
+                }
+            });
+
+            aiEstimateBtn.addEventListener('click', async () => {
+                if (!aiCompressedBase64) {
+                    aiStatusText.textContent = 'Pick or take a photo first.';
+                    return;
+                }
+
+                aiEstimateBtn.disabled = true;
+                aiStatusText.textContent = 'Estimating macros...';
+
+                try {
+                    const payload = {
+                        imageBase64: aiCompressedBase64,
+                        mimeType: aiCompressedMime
+                    };
+                    if (aiGramsInput.value) payload.grams = Number(aiGramsInput.value);
+                    if (aiNotesInput.value.trim()) payload.notes = aiNotesInput.value.trim();
+
+                    const res = await fetch(PROXY_ENDPOINT, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!res.ok) {
+                        const errBody = await res.json().catch(() => ({}));
+                        throw new Error(errBody.error || `Proxy error (${res.status})`);
+                    }
+
+                    const data = await res.json();
+                    if (data.name) document.getElementById('custom-name').value = data.name;
+                    if (data.kcal !== undefined && data.kcal !== null) document.getElementById('custom-kcal').value = data.kcal;
+                    if (data.protein !== undefined && data.protein !== null) document.getElementById('custom-protein').value = data.protein;
+                    if (data.fat !== undefined && data.fat !== null) document.getElementById('custom-fat').value = data.fat;
+                    if (data.carbs !== undefined && data.carbs !== null) document.getElementById('custom-carbs').value = data.carbs;
+
+                    aiStatusText.textContent = 'Filled in below — review and tap Add to Daily Log.';
+                } catch (err) {
+                    aiStatusText.textContent = `Error: ${err.message}`;
+                } finally {
+                    aiEstimateBtn.disabled = false;
                 }
             });
 
@@ -1263,8 +1432,8 @@
                 }
 
                 e.target.reset();
-                customModal.classList.add('hidden');
-                customModal.classList.remove('flex');
+                resetAIPhotoState();
+                closeCustomModal();
             });
 
             // Edit Food / Custom Preset Modal Controls
